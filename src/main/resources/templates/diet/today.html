@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Diet')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <header class="page-head">
+            <div>
+                <p class="eyebrow" th:text="${date == today} ? 'Today' : ${@fmt.ago(date)}">Today</p>
+                <h1 th:text="${@fmt.date(date)}">Diet</h1>
+                <p class="muted">Tick each item as you eat it. Totals update instantly.</p>
+            </div>
+            <div class="btn-group">
+                <a class="btn ghost" th:href="@{/diet(date=${date.minusDays(1)})}">‹</a>
+                <input type="date" th:value="${date}" data-date-nav class="date-input">
+                <a class="btn ghost" th:href="@{/diet(date=${date.plusDays(1)})}">›</a>
+            </div>
+        </header>
+
+        <section class="card summary" id="diet-summary" th:data-date="${date}">
+            <div>
+                <span class="stat-label">Calories eaten</span>
+                <div class="kcal-big"><b id="kcal" th:text="${dietDay.consumedCalories()}">0</b>
+                    <span th:text="'/ ' + ${dietDay.plannedCalories()} + ' kcal planned'"></span></div>
+                <div class="progress"><span id="kcal-bar" th:style="'width:' + ${dietDay.percent()} + '%'"></span></div>
+            </div>
+            <div class="summary-side">
+                <span class="stat-label">Protein</span>
+                <div class="kcal-big small"><b id="protein" th:text="${@fmt.num(T(java.lang.Math).round(dietDay.consumedProtein()))}">0</b>
+                    <span th:text="'/ ' + ${@fmt.num(dietDay.plannedProtein())} + ' g'"></span></div>
+            </div>
+        </section>
+
+        <div class="meal-grid">
+            <section class="card meal" th:each="m : ${meals}">
+                <div class="card-head">
+                    <h2 th:text="${m.key}">Breakfast</h2>
+                    <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal'"></span>
+                </div>
+                <label class="food" th:each="i : ${m.value}" th:classappend="${dietDay.isTaken(i.id)} ? 'taken'">
+                    <input type="checkbox" class="diet-check" th:value="${i.id}" th:checked="${dietDay.isTaken(i.id)}">
+                    <span class="food-name"><b th:text="${i.food}">Oats</b>
+                        <small class="muted" th:text="${i.quantity}">60 g</small></span>
+                    <span class="food-kcal" th:text="${i.calories} + ' kcal'">300 kcal</span>
+                </label>
+            </section>
+        </div>
+
+        <section class="card">
+            <h2>Off-plan / extra food</h2>
+            <ul class="plain eaten" th:unless="${dietDay.extras().isEmpty()}">
+                <li th:each="e : ${dietDay.extras()}">
+                    <span><span class="muted small" th:text="${e.meal()}"></span> <b th:text="${e.food()}"></b></span>
+                    <span class="actions"><span th:text="${e.calories()} + ' kcal'"></span>
+                        <form method="post" th:action="@{/diet/extra/delete}">
+                            <input type="hidden" name="date" th:value="${date}">
+                            <input type="hidden" name="itemId" th:value="${e.itemId()}">
+                            <button class="icon-btn" title="Remove">×</button>
+                        </form></span>
+                </li>
+            </ul>
+            <form method="post" th:action="@{/diet/extra}" class="form-row">
+                <input type="hidden" name="date" th:value="${date}">
+                <label>Meal<input name="meal" list="meal-list" placeholder="Snack"></label>
+                <label class="grow">Food<input name="food" required placeholder="e.g. Protein bar"></label>
+                <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
+                <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
+                <button class="btn primary" type="submit">Add</button>
+            </form>
+            <datalist id="meal-list"><option th:each="m : ${meals}" th:value="${m.key}"></option><option>Snack</option></datalist>
+        </section>
+        <p class="muted small"><a th:href="@{/diet/plan}">Edit the diet plan →</a></p>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

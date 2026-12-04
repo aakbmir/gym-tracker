@@ -1,0 +1,127 @@
+package com.gymtracker;
+
+import com.gymtracker.model.BodyPart;
+import com.gymtracker.repository.WorkoutRepository;
+import com.gymtracker.service.DietService;
+import com.gymtracker.service.WorkoutService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class GymTrackerApplicationTests {
+
+    @TempDir
+    static Path dataDir;
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry r) {
+        r.add("gymtracker.data-dir", () -> dataDir.toString());
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired WorkoutService workouts;
+    @Autowired DietService diet;
+    @Autowired WorkoutRepository repo;
+
+    @Test
+    void createsOneWorkbookPerBodyPartPlusDiet() {
+        for (BodyPart p : BodyPart.values()) {
+            assertThat(Files.exists(repo.fileFor(p))).isTrue();
+            assertThat(workouts.exercises(p)).isNotEmpty();
+        }
+        assertThat(Files.exists(dataDir.resolve("diet.xlsx"))).isTrue();
+    }
+
+    @Test
+    void everyPageRenders() throws Exception {
+        String today = LocalDate.now().toString();
+        for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
+                "/track?part=biceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
+                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan"}) {
+            mvc.perform(get(url)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void pickingBicepsAutoSelectsBack() throws Exception {
+        mvc.perform(get("/track?part=biceps"))
+                .andExpect(content().string(containsString("Back &amp; Biceps")))
+                .andExpect(content().string(containsString("Lat Pulldown")))
+                .andExpect(content().string(containsString("Barbell Curl")));
+    }
+
+    @Test
+    void exerciseCrud() throws Exception {
+        mvc.perform(post("/workouts/glutes").param("name", "Sumo Deadlift").param("equipment", "Barbell")
+                .param("targetSets", "4").param("targetReps", "6-8")).andExpect(status().is3xxRedirection());
+        var added = workouts.exercises(BodyPart.GLUTES).stream()
+                .filter(e -> e.name().equals("Sumo Deadlift")).findFirst().orElseThrow();
+
+        mvc.perform(post("/workouts/glutes/" + added.id()).param("name", "Sumo Deadlift (paused)")
+                .param("targetSets", "5").param("targetReps", "5")).andExpect(status().is3xxRedirection());
+        assertThat(workouts.exercise(BodyPart.GLUTES, added.id()).targetSets()).isEqualTo(5);
+
+        mvc.perform(post("/workouts/glutes/" + added.id() + "/delete")).andExpect(status().is3xxRedirection());
+        assertThat(workouts.exercises(BodyPart.GLUTES)).noneMatch(e -> e.id() == added.id());
+    }
+
+    @Test
+    void logSetsAndSeeThemAsLastSession() throws Exception {
+        mvc.perform(post("/track/legs/1").param("date", "2026-11-30")
+                .param("reps", "8", "8", "6").param("weight", "100", "100", "107.5")
+                .param("notes", "felt strong")).andExpect(status().is3xxRedirection());
+
+        var history = workouts.history(BodyPart.LEGS, 1);
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0).sets()).hasSize(3);
+        assertThat(history.get(0).topWeight()).isEqualTo(107.5);
+
+        // Opening the exercise on a later day shows the previous session and pre-fills it.
+        mvc.perform(get("/track/legs/1?date=2026-12-02"))
+                .andExpect(content().string(containsString("107.5 kg")))
+                .andExpect(content().string(containsString("felt strong")))
+                .andExpect(content().string(containsString("Pre-filled")));
+
+        mvc.perform(get("/calendar?month=2026-11")).andExpect(content().string(containsString("Legs")));
+
+        mvc.perform(post("/track/legs/1/delete-session").param("date", "2026-11-30"));
+        assertThat(workouts.history(BodyPart.LEGS, 1)).isEmpty();
+    }
+
+    @Test
+    void dietTicksAddUpCalories() throws Exception {
+        LocalDate d = LocalDate.of(2026, 10, 10);
+        var plan = diet.plan();
+        mvc.perform(post("/diet/toggle").param("date", d.toString())
+                        .param("itemId", String.valueOf(plan.get(0).id())).param("taken", "true"))
+                .andExpect(jsonPath("$.consumedCalories").value(plan.get(0).calories()));
+        mvc.perform(post("/diet/toggle").param("date", d.toString())
+                        .param("itemId", String.valueOf(plan.get(1).id())).param("taken", "true"))
+                .andExpect(jsonPath("$.consumedCalories").value(plan.get(0).calories() + plan.get(1).calories()));
+        mvc.perform(post("/diet/extra").param("date", d.toString()).param("food", "Protein bar")
+                .param("calories", "200"));
+        assertThat(diet.day(d).consumedCalories()).isEqualTo(plan.get(0).calories() + plan.get(1).calories() + 200);
+
+        mvc.perform(post("/diet/toggle").param("date", d.toString())
+                        .param("itemId", String.valueOf(plan.get(0).id())).param("taken", "false"))
+                .andExpect(jsonPath("$.consumedCalories").value(plan.get(1).calories() + 200));
+    }
+}

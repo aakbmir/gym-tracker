@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Diet Plan')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <header class="page-head">
+            <div>
+                <p class="eyebrow">Stored in data/diet.xlsx</p>
+                <h1>Diet Plan</h1>
+                <p class="muted" th:text="'Planned total: ' + ${dietDay.plannedCalories()} + ' kcal · ' + ${@fmt.num(dietDay.plannedProtein())} + ' g protein per day'"></p>
+            </div>
+            <a class="btn primary" th:href="@{/diet}">Tick today's meals</a>
+        </header>
+
+        <section class="card">
+            <h2>Add a food to the plan</h2>
+            <form method="post" th:action="@{/diet/plan}" class="form-row">
+                <label>Meal<input name="meal" list="meal-list" required placeholder="Breakfast"></label>
+                <label class="grow">Food<input name="food" required placeholder="e.g. Peanut butter toast"></label>
+                <label>Quantity<input name="quantity" placeholder="2 slices"></label>
+                <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
+                <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
+                <button class="btn primary" type="submit">Add</button>
+            </form>
+        </section>
+
+        <section class="card" th:each="m : ${meals}">
+            <div class="card-head">
+                <h2 th:text="${m.key}">Breakfast</h2>
+                <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal'"></span>
+            </div>
+            <table class="table">
+                <thead><tr><th>Food</th><th>Quantity</th><th>kcal</th><th>Protein</th><th class="right">Actions</th></tr></thead>
+                <tbody>
+                <th:block th:each="i : ${m.value}">
+                    <tr>
+                        <td><b th:text="${i.food}"></b></td>
+                        <td th:text="${i.quantity}"></td>
+                        <td th:text="${i.calories}"></td>
+                        <td th:text="${@fmt.num(i.protein)} + ' g'"></td>
+                        <td class="right actions">
+                            <button class="btn small ghost" type="button" th:data-toggle="'item-' + ${i.id}">Edit</button>
+                            <form method="post" th:action="@{/diet/plan/{id}/delete(id=${i.id})}"
+                                  th:data-confirm="'Remove ' + ${i.food} + ' from the plan?'">
+                                <button class="btn small danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:id="'item-' + ${i.id}" class="edit-row hidden">
+                        <td colspan="5">
+                            <form method="post" th:action="@{/diet/plan/{id}(id=${i.id})}" class="form-row">
+                                <label>Meal<input name="meal" list="meal-list" required th:value="${i.meal}"></label>
+                                <label class="grow">Food<input name="food" required th:value="${i.food}"></label>
+                                <label>Quantity<input name="quantity" th:value="${i.quantity}"></label>
+                                <label class="narrow">kcal<input name="calories" type="number" min="0" th:value="${i.calories}"></label>
+                                <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" th:value="${@fmt.num(i.protein)}"></label>
+                                <button class="btn primary" type="submit">Save</button>
+                                <button class="btn ghost" type="button" th:data-toggle="'item-' + ${i.id}">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </section>
+        <datalist id="meal-list"><option th:each="m : ${meals}" th:value="${m.key}"></option></datalist>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

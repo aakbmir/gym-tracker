@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${part.displayName})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main" th:style="'--c:' + ${part.color}">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <header class="page-head">
+            <div>
+                <p class="eyebrow"><a th:href="@{/workouts}">Add Workouts</a> › <span th:text="${part.displayName}"></span></p>
+                <h1 class="with-badge"><span class="part-badge" th:text="${part.initials}">C</span>
+                    <span th:text="${part.displayName}">Chest</span></h1>
+                <p class="muted" th:text="${exercises.size()} + ' exercises · stored in data/' + ${part.slug} + '.xlsx'"></p>
+            </div>
+            <a class="btn primary" th:href="@{/track(part=${part.slug})}"
+               th:text="'Track ' + ${part.split.displayName}">Track</a>
+        </header>
+
+        <section class="card">
+            <h2>Add a new exercise</h2>
+            <form method="post" th:action="@{/workouts/{s}(s=${part.slug})}" class="form-row">
+                <label class="grow">Exercise name<input name="name" required placeholder="e.g. Incline Cable Fly"></label>
+                <label>Equipment<input name="equipment" list="equipment-list" placeholder="Dumbbell"></label>
+                <label class="narrow">Sets<input name="targetSets" type="number" min="1" max="20" value="3"></label>
+                <label class="narrow">Reps<input name="targetReps" placeholder="8-12"></label>
+                <label class="grow">Notes<input name="notes" placeholder="Optional cue or setup"></label>
+                <button class="btn primary" type="submit">Add</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Exercises</h2>
+            <p class="muted" th:if="${exercises.isEmpty()}">No exercises yet. Add your first one above.</p>
+            <table class="table" th:unless="${exercises.isEmpty()}">
+                <thead>
+                <tr><th>Exercise</th><th>Equipment</th><th>Target</th><th>Last done</th><th class="right">Actions</th></tr>
+                </thead>
+                <tbody>
+                <th:block th:each="ex : ${exercises}">
+                    <tr>
+                        <td><b th:text="${ex.name}">Bench</b>
+                            <div class="muted small" th:if="${!#strings.isEmpty(ex.notes)}" th:text="${ex.notes}"></div></td>
+                        <td th:text="${ex.equipment}">Barbell</td>
+                        <td th:text="${ex.targetSets} + ' × ' + ${ex.targetReps}">4 × 8</td>
+                        <td th:with="s=${lastSessions.get(ex.id)}">
+                            <span th:if="${s != null}" th:text="${@fmt.shortDate(s.date())} + ' · ' + ${@fmt.num(s.topWeight())} + ' kg × ' + ${s.repsAtTopWeight()}"></span>
+                            <span th:if="${s == null}" class="muted">—</span>
+                        </td>
+                        <td class="right actions">
+                            <a class="btn small" th:href="@{/track/{p}/{id}(p=${part.slug},id=${ex.id})}">Track</a>
+                            <button class="btn small ghost" type="button" th:data-toggle="'edit-' + ${ex.id}">Edit</button>
+                            <form method="post" th:action="@{/workouts/{p}/{id}/delete(p=${part.slug},id=${ex.id})}"
+                                  th:data-confirm="'Delete ' + ${ex.name} + '? Its logged history will be deleted too.'">
+                                <button class="btn small danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:id="'edit-' + ${ex.id}" class="edit-row hidden">
+                        <td colspan="5">
+                            <form method="post" th:action="@{/workouts/{p}/{id}(p=${part.slug},id=${ex.id})}" class="form-row">
+                                <label class="grow">Exercise name<input name="name" required th:value="${ex.name}"></label>
+                                <label>Equipment<input name="equipment" list="equipment-list" th:value="${ex.equipment}"></label>
+                                <label class="narrow">Sets<input name="targetSets" type="number" min="1" max="20" th:value="${ex.targetSets}"></label>
+                                <label class="narrow">Reps<input name="targetReps" th:value="${ex.targetReps}"></label>
+                                <label class="grow">Notes<input name="notes" th:value="${ex.notes}"></label>
+                                <button class="btn primary" type="submit">Save</button>
+                                <button class="btn ghost" type="button" th:data-toggle="'edit-' + ${ex.id}">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </section>
+        <datalist id="equipment-list">
+            <option>Barbell</option><option>Dumbbell</option><option>Cable</option><option>Machine</option>
+            <option>EZ Bar</option><option>Bodyweight</option><option>Kettlebell</option><option>Smith Machine</option>
+            <option>Resistance Band</option><option>Plate</option>
+        </datalist>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

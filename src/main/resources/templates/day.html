@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${@fmt.date(date)})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main">
+        <header class="page-head">
+            <div>
+                <p class="eyebrow"><a th:href="@{/calendar(month=${date.toString().substring(0,7)})}">Calendar</a> › Day</p>
+                <h1 th:text="${@fmt.date(date)}">Fri, 4 Dec 2026</h1>
+            </div>
+            <div class="btn-group">
+                <a class="btn ghost" th:href="@{/day/{d}(d=${date.minusDays(1)})}">‹ Prev day</a>
+                <a class="btn ghost" th:href="@{/day/{d}(d=${date.plusDays(1)})}">Next day ›</a>
+            </div>
+        </header>
+        <div class="two-col">
+            <section class="card">
+                <h2>Workout</h2>
+                <p class="muted" th:if="${workout.isEmpty()}">Rest day — nothing logged.</p>
+                <div th:each="e : ${workout}" class="day-part" th:style="'--c:' + ${e.key.color}">
+                    <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span></h3>
+                    <div th:each="x : ${e.value}" class="day-exercise">
+                        <b th:text="${x.key}">Bench</b>
+                        <div><span class="set-chip" th:each="s : ${x.value.sets()}" th:text="${@fmt.num(s.weight())} + ' × ' + ${s.reps()}"></span></div>
+                    </div>
+                </div>
+                <a class="btn ghost small" th:href="@{/track}">Track a workout</a>
+            </section>
+            <section class="card">
+                <div class="card-head">
+                    <h2>Diet</h2>
+                    <a class="link" th:href="@{/diet(date=${date})}">Edit ticks →</a>
+                </div>
+                <div class="kcal-big"><b th:text="${dietDay.consumedCalories()}">0</b>
+                    <span th:text="'/ ' + ${dietDay.plannedCalories()} + ' kcal'"></span></div>
+                <div class="progress"><span th:style="'width:' + ${dietDay.percent()} + '%'"></span></div>
+                <p class="muted small" th:text="'Protein ' + ${@fmt.num(dietDay.consumedProtein())} + ' g'"></p>
+                <p class="muted" th:if="${dietDay.eaten().isEmpty()}">No meals ticked for this day.</p>
+                <ul class="plain eaten">
+                    <li th:each="e : ${dietDay.eaten()}">
+                        <span><span class="muted small" th:text="${e.meal()}"></span> <span th:text="${e.food()}"></span></span>
+                        <span th:text="${e.calories()} + ' kcal'"></span></li>
+                </ul>
+            </section>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

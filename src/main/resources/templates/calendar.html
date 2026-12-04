@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Calendar')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main">
+        <header class="page-head">
+            <div>
+                <p class="eyebrow" th:text="${trainedInMonth} + ' training days this month'"></p>
+                <h1 th:text="${monthLabel}">December 2026</h1>
+            </div>
+            <div class="btn-group">
+                <a class="btn ghost" th:href="@{/calendar(month=${prevMonth})}">‹ Prev</a>
+                <a class="btn ghost" th:href="@{/calendar}">Today</a>
+                <a class="btn ghost" th:href="@{/calendar(month=${nextMonth})}">Next ›</a>
+            </div>
+        </header>
+        <section class="card calendar-card">
+            <div class="cal-grid cal-head">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="cal-grid" th:each="week : ${weeks}">
+                <a th:each="c : ${week}" class="cal-cell" th:href="@{/day/{d}(d=${c.date()})}"
+                   th:classappend="${(c.inMonth() ? '' : 'out ') + (c.date() == today ? 'today ' : '') + (c.parts().isEmpty() ? '' : 'trained')}">
+                    <span class="cal-day" th:text="${c.date().dayOfMonth}">1</span>
+                    <span class="cal-parts">
+                        <span th:each="p : ${c.parts()}" class="mini-chip" th:style="'--c:' + ${p.color}"
+                              th:text="${p.displayName}" th:title="${p.displayName}">Chest</span>
+                    </span>
+                    <span class="cal-kcal" th:if="${c.calories() != null}" th:text="${c.calories()} + ' kcal'"></span>
+                </a>
+            </div>
+        </section>
+        <div class="legend">
+            <span th:each="p : ${bodyParts}" class="mini-chip" th:style="'--c:' + ${p.color}" th:text="${p.displayName}"></span>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${exercise.name})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main" th:style="'--c:' + ${part.color}">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <header class="page-head">
+            <div>
+                <p class="eyebrow"><a th:href="@{/track(part=${part.slug})}" th:text="'Track › ' + ${split.displayName}"></a></p>
+                <h1 th:text="${exercise.name}">Bench press</h1>
+                <p class="muted">
+                    <span class="chip" th:text="${part.displayName}"></span>
+                    <span th:text="${exercise.equipment} + ' · target ' + ${exercise.targetSets} + ' sets × ' + ${exercise.targetReps} + ' reps'"></span>
+                </p>
+                <p class="muted small" th:if="${!#strings.isEmpty(exercise.notes)}" th:text="${exercise.notes}"></p>
+            </div>
+        </header>
+
+        <section class="stats">
+            <div class="stat">
+                <span class="stat-label">Last done</span>
+                <span class="stat-value" th:with="d=${history.isEmpty()} ? null : ${history[0].date()}">
+                    <b th:text="${d == null} ? '—' : ${@fmt.shortDate(d)}"></b>
+                    <small th:if="${d != null}" th:text="${@fmt.ago(d)}"></small></span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Heaviest weight</span>
+                <span class="stat-value"><b th:text="${@fmt.num(bestWeight)}">0</b><small>kg</small></span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Best session volume</span>
+                <span class="stat-value"><b th:text="${@fmt.num(bestVolume)}">0</b><small>kg</small></span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Sessions logged</span>
+                <span class="stat-value"><b th:text="${history.size()}">0</b></span>
+            </div>
+        </section>
+
+        <div class="two-col">
+            <section class="card">
+                <h2>Last time</h2>
+                <th:block th:if="${previous != null}">
+                    <p class="muted" th:text="${@fmt.date(previous.date())} + ' · ' + ${@fmt.ago(previous.date())}"></p>
+                    <table class="table compact">
+                        <thead><tr><th>Set</th><th>Reps</th><th>Weight</th></tr></thead>
+                        <tbody>
+                        <tr th:each="s : ${previous.sets()}">
+                            <td th:text="${s.setNumber()}">1</td>
+                            <td th:text="${s.reps()}">8</td>
+                            <td th:text="${@fmt.num(s.weight())} + ' kg'">60 kg</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <p class="muted small" th:text="'Volume ' + ${@fmt.num(previous.totalVolume())} + ' kg · ' + ${previous.totalReps()} + ' reps'"></p>
+                    <p class="note" th:if="${!#strings.isEmpty(previous.notes())}" th:text="${previous.notes()}"></p>
+                </th:block>
+                <p class="muted" th:if="${previous == null}">No earlier session before this date — this will be your first one.</p>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2 th:text="${date == today} ? 'Log today' : 'Log for ' + ${@fmt.date(date)}">Log today</h2>
+                    <span class="badge done" th:if="${onDay != null}">Saved</span>
+                </div>
+                <form method="post" th:action="@{/track/{p}/{id}(p=${part.slug},id=${exercise.id})}" id="log-form">
+                    <label class="inline">Date
+                        <input type="date" name="date" th:value="${date}" data-date-nav th:max="${today}"></label>
+                    <p class="hint" th:if="${prefilledFromPrevious}">Pre-filled with last session's numbers — adjust and save.</p>
+                    <div class="set-head"><span>Set</span><span>Reps</span><span>Weight (kg)</span><span></span></div>
+                    <div id="sets">
+                        <div class="set-row" th:each="r, st : ${rows}">
+                            <span class="set-no" th:text="${st.count}">1</span>
+                            <input name="reps" type="number" min="0" step="1" inputmode="numeric"
+                                   th:value="${r.reps()}" placeholder="reps">
+                            <input name="weight" type="number" min="0" step="0.25" inputmode="decimal"
+                                   th:value="${r.weight() == null} ? '' : ${@fmt.num(r.weight())}" placeholder="kg">
+                            <button type="button" class="icon-btn" data-remove-set title="Remove set">×</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn ghost small" data-add-set>+ Add set</button>
+                    <label>Notes<textarea name="notes" rows="2" placeholder="How did it feel?"
+                                          th:text="${onDay != null} ? ${onDay.notes()} : ''"></textarea></label>
+                    <button class="btn primary block" type="submit">Save workout</button>
+                </form>
+            </section>
+        </div>
+
+        <section class="card">
+            <h2>History</h2>
+            <p class="muted" th:if="${history.isEmpty()}">Nothing logged yet.</p>
+            <table class="table" th:unless="${history.isEmpty()}">
+                <thead><tr><th>Date</th><th>Sets (kg × reps)</th><th>Top set</th><th>Volume</th><th class="right"></th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${history}" th:classappend="${s.date() == date} ? 'current'">
+                    <td><b th:text="${@fmt.date(s.date())}"></b>
+                        <div class="muted small" th:if="${!#strings.isEmpty(s.notes())}" th:text="${s.notes()}"></div></td>
+                    <td><span class="set-chip" th:each="x : ${s.sets()}" th:text="${@fmt.num(x.weight())} + ' × ' + ${x.reps()}"></span></td>
+                    <td th:text="${@fmt.num(s.topWeight())} + ' kg × ' + ${s.repsAtTopWeight()}"></td>
+                    <td th:text="${@fmt.num(s.totalVolume())} + ' kg'"></td>
+                    <td class="right actions">
+                        <a class="btn small ghost" th:href="@{/track/{p}/{id}(p=${part.slug},id=${exercise.id},date=${s.date()})}">Edit</a>
+                        <form method="post" th:action="@{/track/{p}/{id}/delete-session(p=${part.slug},id=${exercise.id},date=${s.date()})}"
+                              th:data-confirm="'Delete the session of ' + ${s.date()} + '?'">
+                            <button class="btn small danger" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
