@@ -12,6 +12,12 @@
       }
     }
 
+    var showAll = e.target.closest('[data-show-all]');
+    if (showAll) {
+      document.getElementById(showAll.dataset.showAll).classList.remove('collapsed');
+      showAll.remove();
+    }
+
     // Workout log: add / remove set rows.
     if (e.target.closest('[data-add-set]')) {
       var sets = document.getElementById('sets');

@@ -11,6 +11,7 @@ import java.time.temporal.ChronoUnit;
 public class Fmt {
     private static final DateTimeFormatter NICE = DateTimeFormatter.ofPattern("EEE, d MMM yyyy");
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("d MMM");
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM");
 
     /** 60.0 -> "60", 62.5 -> "62.5" */
     public String num(double v) {
@@ -18,7 +19,14 @@ public class Fmt {
         return String.format("%.2f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
+    /** +0.25 / -0.10 (two decimals, always signed). */
+    public String signed(double v) {
+        return (v >= 0 ? "+" : "") + String.format(java.util.Locale.ROOT, "%.2f", v);
+    }
+
     public String date(LocalDate d) { return d == null ? "" : d.format(NICE); }
+
+    public String dayDate(LocalDate d) { return d == null ? "" : d.format(DAY); }
 
     public String shortDate(LocalDate d) { return d == null ? "" : d.format(SHORT); }
 

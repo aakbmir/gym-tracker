@@ -32,10 +32,15 @@
                 <span class="stat-value"><b th:text="${@fmt.num(dietDay.consumedProtein())}">0</b>
                     <small th:text="'/ ' + ${@fmt.num(dietDay.plannedProtein())} + ' g'">/ 180 g</small></span>
             </div>
-            <div class="stat">
-                <span class="stat-label">Exercises in library</span>
-                <span class="stat-value"><b th:text="${exerciseCount}">44</b><small>across 8 body parts</small></span>
-            </div>
+            <a class="stat" th:href="@{/weight}">
+                <span class="stat-label">Body weight · 7-day avg</span>
+                <span class="stat-value" th:if="${weightReport.hasData()}">
+                    <b th:text="${@fmt.num(T(java.lang.Math).round(weightReport.currentAverage() * 10) / 10.0)}">71.4</b>
+                    <small th:text="${weightReport.ratePerWeek() == null} ? 'kg' : 'kg · ' + ${@fmt.signed(weightReport.ratePerWeek())} + '/wk'">kg</small></span>
+                <span class="stat-value" th:unless="${weightReport.hasData()}"><b>—</b><small>log today's weight</small></span>
+                <span class="status-pill small" th:classappend="'tone-' + ${weightReport.status().tone}"
+                      th:text="${weightReport.status().label}">On target</span>
+            </a>
         </section>
 
         <section class="card">

@@ -54,7 +54,7 @@ class GymTrackerApplicationTests {
         String today = LocalDate.now().toString();
         for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
                 "/track?part=biceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
-                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan"}) {
+                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight"}) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
@@ -117,6 +117,20 @@ class GymTrackerApplicationTests {
         assertThat(workouts.exercises(BodyPart.SHOULDERS)).hasSize(16);
         mvc.perform(get("/")).andExpect(content().string(containsString("Today&#39;s session")));
         mvc.perform(get("/track")).andExpect(content().string(containsString("week-strip")));
+    }
+
+    @Test
+    void weightLogging() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(post("/weight").param("date", LocalDate.of(2026, 11, 1).plusDays(i).toString())
+                    .param("weight", String.valueOf(71 + i * 0.05))).andExpect(status().is3xxRedirection());
+        }
+        mvc.perform(get("/weight")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("weight-chart")))
+                .andExpect(content().string(containsString("71.45 kg")));
+        mvc.perform(post("/weight/delete").param("date", "2026-11-10"));
+        mvc.perform(get("/weight")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("71.45 kg"))));
+        mvc.perform(get("/")).andExpect(content().string(containsString("Body weight")));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.gymtracker.web;
 
 import com.gymtracker.service.DietService;
+import com.gymtracker.service.WeightService;
 import com.gymtracker.service.WorkoutService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,10 +14,12 @@ public class DashboardController {
 
     private final WorkoutService workouts;
     private final DietService diet;
+    private final WeightService weights;
 
-    public DashboardController(WorkoutService workouts, DietService diet) {
+    public DashboardController(WorkoutService workouts, DietService diet, WeightService weights) {
         this.workouts = workouts;
         this.diet = diet;
+        this.weights = weights;
     }
 
     @GetMapping("/")
@@ -27,7 +30,9 @@ public class DashboardController {
         model.addAttribute("todayWorkout", workouts.day(today));
         model.addAttribute("lastTrained", workouts.lastTrainedBySplit());
         model.addAttribute("exerciseCount", workouts.exerciseCount());
-        model.addAttribute("dietDay", diet.day(today));
+        var dietDay = diet.day(today);
+        model.addAttribute("dietDay", dietDay);
+        model.addAttribute("weightReport", weights.report(dietDay.plannedCalories()));
         return "dashboard";
     }
 }

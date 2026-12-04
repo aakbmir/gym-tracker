@@ -28,6 +28,7 @@ To build a standalone jar for hosting later: `./mvnw package` → `target/gym-tr
 | **Dashboard** | Today's session from the weekly schedule (Mon Chest+Triceps, Tue Legs A, Wed Back+Biceps, Thu Shoulders, Fri Legs B), days trained this week, today's calories/protein, today's logged exercises, last time each split was trained. |
 | **Add Workouts** | One page per body part (Chest, Triceps, Back, Biceps, Shoulders, Legs, Glutes, Abs). Add, edit and delete exercises with equipment, target sets × reps and notes. |
 | **Track Workout** | Pick a body part — its partner is auto-selected (Chest ↔ Triceps, Back ↔ Biceps; Shoulders, Legs, Glutes, Abs are on their own). Every exercise shows when you last did it and your top set. Open an exercise to see **last session set by set (reps + weight)**, your bests, full history, and log today's sets (pre-filled with last time's numbers). Any past date can be logged or edited. |
+| **Body Weight** | Log your morning weigh-in. Shows the 7-day average, gain rate per week (over the last 2 weeks), a trend chart with the +0.15–0.35 kg/week target band, projected dates for 74–75 kg (1 Mar 2027) and 77 kg, and what to do per your rules: under 0.15 → add 10–15 g olive oil; 0.15–0.35 → no change; over 0.5 after week 2 → remove ~150 kcal; no gain in 4 weeks at ~2,900 kcal → see the GP. |
 | **Calendar** | Month view: which body parts you trained each day and calories eaten. Click a day for the full breakdown. |
 | **Diet Today** | The meal plan grouped by meal with a tick box per item. Totals (calories, protein, % of plan) update as you tick. Add off-plan foods. Browse any date. |
 | **Diet Plan** | Add, edit and delete plan items (meal, food, quantity, kcal, protein). |
@@ -37,6 +38,7 @@ To build a standalone jar for hosting later: `./mvnw package` → `target/gym-tr
 | File | Sheets |
 |---|---|
 | `chest.xlsx`, `triceps.xlsx`, `back.xlsx`, `biceps.xlsx`, `shoulders.xlsx`, `legs.xlsx`, `glutes.xlsx`, `abs.xlsx` | **Exercises** (ID, Exercise, Equipment, Target Sets, Target Reps, Notes) · **Workout Log** (Date, Exercise ID, Exercise, Set, Reps, Weight (kg), Notes) — one row per set |
+| `bodyweight.xlsx` | **Weigh-ins** (Date, Weight (kg), Notes), created on first start |
 | `diet.xlsx` | **Diet Plan** (ID, Meal, Food, Quantity, Calories, Protein, Carbs, Fat) · **Daily Log** (Date, Item ID, Meal, Food, Calories, Protein, Carbs, Fat) — one row per item eaten; off-plan items have a negative ID |
 
 Missing files are recreated with starter content on startup. You can edit the files in Excel while

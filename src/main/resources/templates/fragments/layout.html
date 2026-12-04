@@ -34,6 +34,9 @@
            th:classappend="${#strings.startsWith(cp, '/calendar') or #strings.startsWith(cp, '/day')} ? 'active'">
             <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
 
+        <a th:href="@{/weight}" class="nav-link" th:classappend="${cp == '/weight'} ? 'active'">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/></svg>Body Weight</a>
+
         <a th:href="@{/diet}" class="nav-link" th:classappend="${cp == '/diet'} ? 'active'">
             <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Diet Today</a>
         <a th:href="@{/diet/plan}" class="nav-link" th:classappend="${cp == '/diet/plan'} ? 'active'">
