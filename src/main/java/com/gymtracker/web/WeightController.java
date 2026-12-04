@@ -45,8 +45,9 @@ public class WeightController {
     public String log(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                       @RequestParam double weight, @RequestParam(required = false) String notes,
                       RedirectAttributes ra) {
-        weights.log(date, weight, notes);
-        ra.addFlashAttribute("flash", "Logged " + weight + " kg for " + date + ".");
+        boolean replaced = weights.log(date, weight, notes);
+        ra.addFlashAttribute("flash", "Logged " + weight + " kg for " + date + "."
+                + (replaced ? " It replaced the earlier weigh-in of that week." : ""));
         return "redirect:/weight";
     }
 
@@ -65,12 +66,12 @@ public class WeightController {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("date", p.date().toString());
             m.put("weight", p.weight());
-            m.put("avg", Math.round(p.average() * 100) / 100.0);
+            m.put("change", p.change());
             pts.add(m);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("points", pts);
-        out.put("start", r.startAverage());
+        out.put("start", r.startWeight());
         out.put("rateLow", WeightGoals.RATE_LOW);
         out.put("rateHigh", WeightGoals.RATE_HIGH);
         return out;

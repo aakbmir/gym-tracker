@@ -7,7 +7,9 @@ import com.gymtracker.model.WeightReport.Status;
 import com.gymtracker.repository.WeightRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +17,7 @@ import java.util.Locale;
 
 import static com.gymtracker.model.WeightGoals.*;
 
+/** Weekly weigh-ins: at most one reading per Monday–Sunday week. */
 @Service
 public class WeightService {
 
@@ -28,13 +31,19 @@ public class WeightService {
         return repo.load();
     }
 
-    /** Records (or replaces) the weigh-in of a day. */
-    public synchronized void log(LocalDate date, double weight, String notes) {
+    /**
+     * Records the weigh-in of the week containing {@code date}, replacing any earlier reading
+     * of that same week.
+     * @return true if a reading of that week was replaced
+     */
+    public synchronized boolean log(LocalDate date, double weight, String notes) {
         if (weight < 30 || weight > 250) throw new IllegalArgumentException("Weight must be between 30 and 250 kg");
         List<WeighIn> all = new ArrayList<>(repo.load());
-        all.removeIf(w -> w.date().equals(date));
+        LocalDate monday = weekStart(date);
+        boolean replaced = all.removeIf(w -> weekStart(w.date()).equals(monday));
         all.add(new WeighIn(date, Math.round(weight * 100) / 100.0, notes == null ? "" : notes.trim()));
         repo.save(all);
+        return replaced;
     }
 
     public synchronized void delete(LocalDate date) {
@@ -43,64 +52,77 @@ public class WeightService {
         repo.save(all);
     }
 
-    /** @param plannedCalories today's diet-plan total, used for the "no gain at ~2,900 kcal" check */
+    /** @param plannedCalories the diet plan's daily total, used for the "no gain at ~2,900 kcal" check */
     public synchronized WeightReport report(int plannedCalories) {
-        return analyse(repo.load(), plannedCalories);
+        return analyse(repo.load(), plannedCalories, LocalDate.now());
     }
 
-    static WeightReport analyse(List<WeighIn> all, int plannedCalories) {
+    public static LocalDate weekStart(LocalDate d) {
+        return d.with(DayOfWeek.MONDAY);
+    }
+
+    static WeightReport analyse(List<WeighIn> all, int plannedCalories, LocalDate today) {
+        boolean weighedThisWeek = all.stream().anyMatch(w -> weekStart(w.date()).equals(weekStart(today)));
         if (all.isEmpty()) {
-            return new WeightReport(List.of(), null, null, null, "", 0, null, Status.NO_DATA,
-                    "Start logging your morning weight",
-                    "Weigh in every morning after the toilet, before eating or drinking. "
-                            + "The trend uses a 7-day average, so single days don't matter.",
+            return new WeightReport(List.of(), null, null, null, null, "", 0, null, false, Status.NO_DATA,
+                    "Log your first weekly weigh-in",
+                    "Weigh in once a week on the same day, first thing in the morning after the toilet, "
+                            + "before eating or drinking.",
                     null, null, null);
         }
-        List<Point> points = all.stream()
-                .map(w -> new Point(w.date(), w.weight(), avg7(all, w.date()), w.notes()))
-                .toList();
+        List<Point> points = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            WeighIn w = all.get(i);
+            Double change = i == 0 ? null : round2(w.weight() - all.get(i - 1).weight());
+            points.add(new Point(w.date(), w.weight(), change, w.notes()));
+        }
         WeighIn first = all.get(0);
         WeighIn last = all.get(all.size() - 1);
         long days = ChronoUnit.DAYS.between(first.date(), last.date());
-        double current = avg7(all, last.date());
-        double start = avg7(all, first.date().plusDays(6));
+        boolean early = days < 14;
         LocalDate nextReview = first.date().plusDays(14 * (days / 14 + 1));
 
-        // Rate: 7-day average now vs 14 days ago; before 2 weeks of data, vs the first week.
+        // Rate: straight-line fit through the last 4 weeks of weigh-ins (needs 3+ readings over 2+ weeks);
+        // with less data, the change since the latest reading at least a week older.
+        List<WeighIn> window = all.stream().filter(w -> !w.date().isBefore(last.date().minusDays(28))).toList();
+        long windowDays = ChronoUnit.DAYS.between(window.get(0).date(), last.date());
         Double rate = null;
         String basis = "";
-        Double then14 = avgIfData(all, last.date().minusDays(14));
-        if (then14 != null) {
-            rate = (current - then14) / 2.0;
-            basis = "last 2 weeks";
-        } else if (days >= 7) {
-            rate = (current - start) / ((days - 6) / 7.0 + 0.0001);
-            basis = "since your first week";
+        double current = last.weight();
+        if (window.size() >= 3 && windowDays >= 14) {
+            double[] fit = fit(window);
+            rate = fit[0] * 7;
+            current = fit[1] + fit[0] * ChronoUnit.DAYS.between(window.get(0).date(), last.date());
+            basis = "trend of your last " + window.size() + " weigh-ins";
+        } else {
+            WeighIn prev = null;
+            for (WeighIn w : all) if (!w.date().isAfter(last.date().minusDays(6))) prev = w;
+            if (prev != null) {
+                rate = (last.weight() - prev.weight()) / (ChronoUnit.DAYS.between(prev.date(), last.date()) / 7.0);
+                basis = "change since " + fmt(prev.date());
+            }
         }
-        Double then28 = avgIfData(all, last.date().minusDays(28));
-        Double rate4w = then28 == null ? null : (current - then28) / 4.0;
 
         Status status;
         String headline;
         String advice;
-        if (rate4w != null && rate4w < NO_GAIN_RATE && plannedCalories >= MEDICAL_KCAL) {
+        if (rate != null && windowDays >= 28 && rate < NO_GAIN_RATE && plannedCalories >= MEDICAL_KCAL) {
             status = Status.MEDICAL;
             headline = "No gain over 4 weeks at ~" + plannedCalories + " kcal";
             advice = "Per your plan this is a medical flag: book the GP tests (coeliac screen, thyroid, "
                     + "full blood count, ferritin, B12, vitamin D, HbA1c).";
         } else if (rate == null) {
             status = Status.COLLECTING;
-            headline = "Collecting data: first trend after 7 days";
-            advice = "Keep weighing in daily. The first diet decision is at the 2-week review on "
+            headline = "Collecting data: first trend after next week's weigh-in";
+            advice = "Weigh in again next week on the same day. The first diet decision is at the 2-week review on "
                     + fmt(first.date().plusDays(14)) + ".";
         } else {
-            boolean early = days < 14;
             String rateText = signed(rate) + " kg/week";
             if (rate < RATE_LOW) {
                 status = Status.BELOW;
                 headline = "Gaining " + rateText + ": below the 0.15–0.35 target";
                 advice = early
-                        ? "Early trend only. If it is still under 0.15 kg/week at the 2-week review, add 10–15 g olive oil to lunch/dinner rice (+90–130 kcal)."
+                        ? "Early trend from only two weigh-ins. If it is still under 0.15 kg/week at the 2-week review, add 10–15 g olive oil to lunch/dinner rice (+90–130 kcal)."
                         : "Add 10–15 g olive oil to your lunch/dinner rice (+90–130 kcal), then review again in 2 weeks.";
             } else if (rate <= RATE_HIGH) {
                 status = Status.ON_TARGET;
@@ -120,7 +142,7 @@ public class WeightService {
         }
 
         double goalMid = (GOAL_LOW + GOAL_HIGH) / 2;
-        Double kgToGoal = Math.max(0, GOAL_LOW - current);
+        Double kgToGoal = Math.max(0, GOAL_LOW - last.weight());
         LocalDate projectedGoal = null;
         Double projectedMilestone = null;
         if (rate != null && rate > 0.01) {
@@ -128,26 +150,25 @@ public class WeightService {
             long toMilestone = ChronoUnit.DAYS.between(last.date(), MILESTONE_DATE);
             if (toMilestone > 0) projectedMilestone = current + rate * toMilestone / 7.0;
         }
-        return new WeightReport(points, current, start, rate, basis, days, nextReview, status, headline, advice,
-                kgToGoal, projectedGoal, projectedMilestone);
+        return new WeightReport(points, last.weight(), last.date(), first.weight(), rate, basis, days, nextReview,
+                weighedThisWeek, status, headline, advice, kgToGoal, projectedGoal, projectedMilestone);
     }
 
-    /** Average of the weigh-ins in the 7 days ending on {@code end}; falls back to the latest one before. */
-    static double avg7(List<WeighIn> all, LocalDate end) {
-        Double a = avgIfData(all, end);
-        if (a != null) return a;
-        return all.stream().filter(w -> !w.date().isAfter(end)).reduce((x, y) -> y)
-                .map(WeighIn::weight).orElse(all.get(0).weight());
+    /** Least-squares line through the readings: returns {slope per day, intercept at the first date}. */
+    private static double[] fit(List<WeighIn> pts) {
+        LocalDate d0 = pts.get(0).date();
+        int n = pts.size();
+        double sx = 0, sy = 0, sxx = 0, sxy = 0;
+        for (WeighIn w : pts) {
+            double x = ChronoUnit.DAYS.between(d0, w.date());
+            sx += x; sy += w.weight(); sxx += x * x; sxy += x * w.weight();
+        }
+        double slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+        return new double[]{slope, (sy - slope * sx) / n};
     }
 
-    private static Double avgIfData(List<WeighIn> all, LocalDate end) {
-        LocalDate from = end.minusDays(6);
-        var window = all.stream().filter(w -> !w.date().isBefore(from) && !w.date().isAfter(end))
-                .mapToDouble(WeighIn::weight).toArray();
-        if (window.length == 0) return null;
-        double sum = 0;
-        for (double v : window) sum += v;
-        return sum / window.length;
+    private static double round2(double v) {
+        return Math.round(v * 100) / 100.0;
     }
 
     private static String signed(double v) {
@@ -155,6 +176,6 @@ public class WeightService {
     }
 
     private static String fmt(LocalDate d) {
-        return d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"));
+        return d.format(DateTimeFormatter.ofPattern("d MMM"));
     }
 }

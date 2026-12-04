@@ -83,4 +83,25 @@
         });
     });
   });
+
+  // Leg-day checklist tick boxes.
+  var legday = document.getElementById('legday');
+  document.querySelectorAll('.ld-check').forEach(function (box) {
+    box.addEventListener('change', function () {
+      var label = box.closest('.food');
+      label.classList.toggle('taken', box.checked);
+      var body = new URLSearchParams({ date: legday.dataset.date, itemId: box.value, done: box.checked });
+      fetch('/legday/toggle', { method: 'POST', body: body })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          document.getElementById('ld-done').textContent = d.done;
+          document.getElementById('ld-bar').style.width = (d.total ? Math.round(d.done * 100 / d.total) : 0) + '%';
+        })
+        .catch(function () {
+          box.checked = !box.checked;
+          label.classList.toggle('taken', box.checked);
+          alert('Could not save — is the app still running?');
+        });
+    });
+  });
 })();

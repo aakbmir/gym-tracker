@@ -6,18 +6,18 @@
 
   var NS = 'http://www.w3.org/2000/svg';
   var pts = data.points.map(function (p) {
-    return { t: Date.parse(p.date + 'T00:00:00Z'), date: p.date, w: p.weight, a: p.avg };
+    return { t: Date.parse(p.date + 'T00:00:00Z'), date: p.date, w: p.weight, c: p.change };
   });
   var DAY = 86400000, WEEK = 7 * DAY;
   var t0 = pts[0].t, t1 = pts[pts.length - 1].t;
-  if (t1 - t0 < 6 * DAY) t1 = t0 + 6 * DAY;
-  // Target band starts at the first week's average, anchored at the end of week 1.
-  var bandStart = Math.min(t0 + 6 * DAY, pts[pts.length - 1].t);
+  if (t1 - t0 < 14 * DAY) t1 = t0 + 14 * DAY;
+  // Target band starts at the first weigh-in.
+  var bandStart = t0;
   var base = data.start;
   function band(t, rate) { return base + rate * Math.max(0, t - bandStart) / WEEK; }
 
   var vals = [];
-  pts.forEach(function (p) { vals.push(p.w, p.a); });
+  pts.forEach(function (p) { vals.push(p.w); });
   vals.push(band(t1, data.rateHigh), base);
   var lo = Math.floor((Math.min.apply(null, vals) - 0.3) * 2) / 2;
   var hi = Math.ceil((Math.max.apply(null, vals) + 0.3) * 2) / 2;
@@ -63,15 +63,14 @@
     [x(t1), y(band(t1, data.rateHigh))], [x(bandStart), y(band(bandStart, data.rateHigh))]
   ].map(function (p) { return p.join(','); }).join(' ') });
 
-  // Daily dots, then the average line on top.
-  pts.forEach(function (p) { node('circle', { cx: x(p.t), cy: y(p.w), r: 4, class: 'dot' }); });
+  // Weekly readings: line + dots.
   node('path', { class: 'avg', d: pts.map(function (p, i) {
-    return (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.a).toFixed(1);
+    return (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.w).toFixed(1);
   }).join('') });
+  pts.forEach(function (p) { node('circle', { cx: x(p.t), cy: y(p.w), r: 5, class: 'avg-end' }); });
   var last = pts[pts.length - 1];
-  node('circle', { cx: x(last.t), cy: y(last.a), r: 5, class: 'avg-end' });
-  var endLabel = node('text', { x: x(last.t) - 8, y: y(last.a) - 10, class: 'end-label', 'text-anchor': 'end' });
-  endLabel.textContent = last.a.toFixed(1) + ' kg avg';
+  var endLabel = node('text', { x: x(last.t) - 8, y: y(last.w) - 12, class: 'end-label', 'text-anchor': 'end' });
+  endLabel.textContent = last.w + ' kg';
 
   // Crosshair + tooltip.
   var cross = node('line', { y1: m.t, y2: H - m.b, class: 'cross', visibility: 'hidden' });
@@ -91,7 +90,7 @@
     cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
     hl.setAttribute('cx', cx); hl.setAttribute('cy', y(best.w)); hl.setAttribute('visibility', 'visible');
     tip.innerHTML = '<b>' + dfmt.format(new Date(best.t)) + '</b><span>Weigh-in <b>' + best.w + ' kg</b></span>' +
-      '<span>7-day avg <b>' + best.a.toFixed(2) + ' kg</b></span>';
+      (best.c == null ? '' : '<span>Change <b>' + (best.c >= 0 ? '+' : '') + best.c.toFixed(2) + ' kg</b></span>');
     tip.style.display = 'flex';
     var left = cx / W * r.width;
     tip.style.left = Math.min(Math.max(left, 70), r.width - 70) + 'px';

@@ -10,12 +10,17 @@
             <div>
                 <p class="eyebrow">Lean bulk · 71 → 77–78 kg</p>
                 <h1>Body Weight</h1>
-                <p class="muted">Weigh in every morning after the toilet, before food or water. Decisions use the 7-day average, reviewed every 2 weeks.</p>
+                <p class="muted">Weigh in once a week on the same day, first thing in the morning after the toilet, before food or water. Diet decisions are made every 2 weeks.</p>
             </div>
         </header>
 
         <section class="card">
-            <h2>Log a weigh-in</h2>
+            <div class="card-head">
+                <h2>Log this week's weigh-in</h2>
+                <span class="status-pill" th:classappend="${report.weighedThisWeek()} ? 'tone-good' : 'tone-warning'">
+                    <span class="status-icon" aria-hidden="true" th:text="${report.weighedThisWeek()} ? '✓' : '!'">!</span>
+                    <span th:text="${report.weighedThisWeek()} ? 'Done this week' : 'Due this week'">Due</span></span>
+            </div>
             <form method="post" th:action="@{/weight}" class="form-row">
                 <label>Date<input type="date" name="date" th:value="${today}" th:max="${today}" required></label>
                 <label class="narrow">Weight (kg)<input name="weight" type="number" step="0.05" min="30" max="250" required
@@ -23,7 +28,7 @@
                 <label class="grow">Notes<input name="notes" placeholder="Optional, e.g. salty dinner, poor sleep"></label>
                 <button class="btn primary" type="submit">Save</button>
             </form>
-            <p class="muted small">Logging the same date again replaces that day's reading.</p>
+            <p class="muted small">One reading per week (Mon–Sun): logging again in the same week replaces that week's reading.</p>
         </section>
 
         <section class="card status-card" th:classappend="'tone-' + ${report.status().tone}">
@@ -39,9 +44,9 @@
 
         <section class="stats" th:if="${report.hasData()}">
             <div class="stat">
-                <span class="stat-label">7-day average</span>
-                <span class="stat-value"><b th:text="${@fmt.num(T(java.lang.Math).round(report.currentAverage() * 10) / 10.0)}">71.4</b><small>kg</small></span>
-                <span class="muted small" th:text="${@fmt.signed(report.currentAverage() - T(com.gymtracker.model.WeightGoals).START_WEIGHT)} + ' kg since 71 kg start'"></span>
+                <span class="stat-label">Latest weigh-in</span>
+                <span class="stat-value"><b th:text="${@fmt.num(report.latestWeight())}">71.4</b><small>kg</small></span>
+                <span class="muted small" th:text="${@fmt.date(report.latestDate())} + ' · ' + ${@fmt.signed(report.latestWeight() - T(com.gymtracker.model.WeightGoals).START_WEIGHT)} + ' kg since 71 kg'"></span>
             </div>
             <div class="stat">
                 <span class="stat-label">Rate</span>
@@ -56,7 +61,7 @@
             <div class="stat">
                 <span class="stat-label">Early-March milestone</span>
                 <span class="stat-value"><b>74–75</b><small>kg</small></span>
-                <span class="muted small" th:text="${report.projectedAtMilestone() == null} ? 'Projection after 7 days of data' : 'Projected 1 Mar: ' + ${@fmt.num(T(java.lang.Math).round(report.projectedAtMilestone() * 10) / 10.0)} + ' kg'"></span>
+                <span class="muted small" th:text="${report.projectedAtMilestone() == null} ? 'Projection after 2 weigh-ins' : 'Projected 1 Mar: ' + ${@fmt.num(T(java.lang.Math).round(report.projectedAtMilestone() * 10) / 10.0)} + ' kg'"></span>
             </div>
         </section>
 
@@ -64,9 +69,8 @@
             <div class="card-head">
                 <h2>Trend</h2>
                 <div class="legend-row">
-                    <span class="lg"><span class="lg-dot"></span>Daily weigh-in</span>
-                    <span class="lg"><span class="lg-line"></span>7-day average</span>
-                    <span class="lg"><span class="lg-band"></span>Target +0.15–0.35 kg/week from your first week</span>
+                    <span class="lg"><span class="lg-line with-dot"></span>Weekly weigh-in</span>
+                    <span class="lg"><span class="lg-band"></span>Target +0.15–0.35 kg/week from your first weigh-in</span>
                 </div>
             </div>
             <div id="weight-chart" class="chart-wrap"></div>
@@ -76,12 +80,12 @@
         <section class="card" th:if="${report.hasData()}">
             <h2>Weigh-ins</h2>
             <table class="table collapsed" id="weigh-table">
-                <thead><tr><th>Date</th><th>Weight</th><th>7-day avg</th><th class="hide-sm">Notes</th><th class="right"></th></tr></thead>
+                <thead><tr><th>Date</th><th>Weight</th><th>Change</th><th class="hide-sm">Notes</th><th class="right"></th></tr></thead>
                 <tbody>
                 <tr th:each="p, st : ${rows}" th:classappend="${st.index >= 14} ? 'older'">
                     <td th:text="${@fmt.dayDate(p.date())}"></td>
                     <td><b th:text="${@fmt.num(p.weight())} + ' kg'"></b></td>
-                    <td th:text="${@fmt.num(T(java.lang.Math).round(p.average() * 100) / 100.0)} + ' kg'"></td>
+                    <td th:text="${p.change() == null} ? '—' : ${@fmt.signed(p.change())} + ' kg'"></td>
                     <td class="muted hide-sm" th:text="${p.notes()}"></td>
                     <td class="right actions">
                         <form method="post" th:action="@{/weight/delete}" th:data-confirm="'Delete the weigh-in of ' + ${p.date()} + '?'">
@@ -99,7 +103,7 @@
         <section class="card rules">
             <h2>Your adjustment rules</h2>
             <ul class="plain">
-                <li><b>Every 2 weeks</b>, compare 7-day averages.</li>
+                <li><b>Weigh in weekly</b>; decide <b>every 2 weeks</b> from the trend line.</li>
                 <li>Under <b>+0.15 kg/week</b>: add 10–15 g olive oil to lunch/dinner rice (+90–130 kcal).</li>
                 <li><b>+0.15 to +0.35</b>: no change.</li>
                 <li>Over <b>+0.5 kg/week</b> after week 2: remove ~150 kcal, mostly fat.</li>

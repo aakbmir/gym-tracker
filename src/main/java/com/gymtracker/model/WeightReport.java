@@ -4,25 +4,29 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Trend analysis of the weigh-ins, following the lean-bulk rules: judge by the 7-day average,
- * aim for +0.15–0.35 kg/week, review every 2 weeks.
+ * Trend analysis of the weekly weigh-ins, following the lean-bulk rules: aim for
+ * +0.15–0.35 kg/week, review every 2 weeks. The rate is the slope of a straight line fitted
+ * through the weigh-ins of the last 4 weeks, which damps the noise of single readings.
  */
 public record WeightReport(
-        List<Point> points,          // oldest first, for the chart and table
-        Double currentAverage,       // 7-day average ending at the latest weigh-in
-        Double startAverage,         // 7-day average of the first week
-        Double ratePerWeek,          // kg/week, over the last 2 weeks (or the span so far)
-        String rateBasis,            // e.g. "last 2 weeks"
+        List<Point> points,          // oldest first
+        Double latestWeight,
+        LocalDate latestDate,
+        Double startWeight,
+        Double ratePerWeek,          // kg/week
+        String rateBasis,            // e.g. "trend of your last 4 weigh-ins"
         long daysTracked,
         LocalDate nextReview,
+        boolean weighedThisWeek,
         Status status,
         String headline,
         String advice,
         Double kgToGoal,
         LocalDate projectedGoalDate,
-        Double projectedAtMilestone  // projected 7-day average on the first milestone date
+        Double projectedAtMilestone  // projected weight on the first milestone date
 ) {
-    public record Point(LocalDate date, double weight, double average, String notes) {}
+    /** One weigh-in; {@code change} is kg versus the previous weigh-in (null for the first). */
+    public record Point(LocalDate date, double weight, Double change, String notes) {}
 
     public enum Status {
         NO_DATA("neutral", "No data"),

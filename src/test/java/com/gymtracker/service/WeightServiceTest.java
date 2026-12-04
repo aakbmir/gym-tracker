@@ -13,59 +13,73 @@ import static org.assertj.core.api.Assertions.within;
 
 class WeightServiceTest {
 
-    private static final LocalDate START = LocalDate.of(2026, 12, 7);
+    private static final LocalDate START = LocalDate.of(2026, 12, 7); // a Monday
 
-    /** Daily weigh-ins gaining {@code perWeek} kg/week, with ±0.3 kg day-to-day noise. */
-    private static List<WeighIn> series(int days, double perWeek) {
+    /** One weigh-in per week gaining {@code perWeek} kg/week, with ±0.1 kg noise. */
+    private static List<WeighIn> weekly(int readings, double perWeek) {
         List<WeighIn> out = new ArrayList<>();
-        for (int i = 0; i < days; i++) {
-            double noise = (i % 3 - 1) * 0.3;
-            out.add(new WeighIn(START.plusDays(i), 71 + perWeek * i / 7.0 + noise, ""));
+        for (int i = 0; i < readings; i++) {
+            double noise = (i % 2 == 0 ? 1 : -1) * 0.1;
+            out.add(new WeighIn(START.plusWeeks(i), 71 + perWeek * i + noise, ""));
         }
         return out;
     }
 
-    @Test
-    void noDataAndCollecting() {
-        assertThat(WeightService.analyse(List.of(), 2663).status()).isEqualTo(Status.NO_DATA);
-        assertThat(WeightService.analyse(series(4, 0.25), 2663).status()).isEqualTo(Status.COLLECTING);
+    private static LocalDate after(List<WeighIn> s) {
+        return s.get(s.size() - 1).date().plusDays(1);
     }
 
     @Test
-    void onTargetMeasuresRateOverTwoWeeks() {
-        var r = WeightService.analyse(series(28, 0.25), 2663);
+    void noDataAndCollecting() {
+        assertThat(WeightService.analyse(List.of(), 2663, START).status()).isEqualTo(Status.NO_DATA);
+        var one = weekly(1, 0.25);
+        var r = WeightService.analyse(one, 2663, START.plusDays(2));
+        assertThat(r.status()).isEqualTo(Status.COLLECTING);
+        assertThat(r.weighedThisWeek()).isTrue();
+        assertThat(WeightService.analyse(one, 2663, START.plusDays(8)).weighedThisWeek()).isFalse();
+    }
+
+    @Test
+    void onTargetUsesTrendLineOfLastFourWeeks() {
+        var s = weekly(6, 0.25);
+        var r = WeightService.analyse(s, 2663, after(s));
         assertThat(r.status()).isEqualTo(Status.ON_TARGET);
-        assertThat(r.ratePerWeek()).isCloseTo(0.25, within(0.05));
-        assertThat(r.rateBasis()).isEqualTo("last 2 weeks");
+        assertThat(r.ratePerWeek()).isCloseTo(0.25, within(0.08));
+        assertThat(r.rateBasis()).contains("trend of your last 5 weigh-ins");
+        assertThat(r.points().get(1).change()).isNotNull();
     }
 
     @Test
     void belowTargetAddsOliveOil() {
-        var r = WeightService.analyse(series(21, 0.05), 2663);
+        var s = weekly(4, 0.05);
+        var r = WeightService.analyse(s, 2663, after(s));
         assertThat(r.status()).isEqualTo(Status.BELOW);
         assertThat(r.advice()).contains("olive oil");
     }
 
     @Test
     void over05AfterWeekTwoCutsCalories() {
-        var r = WeightService.analyse(series(21, 0.8), 2663);
+        var s = weekly(4, 0.8);
+        var r = WeightService.analyse(s, 2663, after(s));
         assertThat(r.status()).isEqualTo(Status.TOO_FAST);
         assertThat(r.advice()).contains("150 kcal");
-        // In the first two weeks a fast start is not cut yet.
-        assertThat(WeightService.analyse(series(10, 0.8), 2663).status()).isEqualTo(Status.SLIGHTLY_FAST);
+        // With only two weigh-ins a fast start is not cut yet.
+        var two = weekly(2, 0.8);
+        assertThat(WeightService.analyse(two, 2663, after(two)).status()).isEqualTo(Status.SLIGHTLY_FAST);
     }
 
     @Test
     void noGainOverFourWeeksAt2900IsAMedicalFlag() {
-        assertThat(WeightService.analyse(series(35, 0), 2900).status()).isEqualTo(Status.MEDICAL);
-        // Same flat weight at the current 2,663 kcal plan is just "below target".
-        assertThat(WeightService.analyse(series(35, 0), 2663).status()).isEqualTo(Status.BELOW);
+        var s = weekly(5, 0);
+        assertThat(WeightService.analyse(s, 2900, after(s)).status()).isEqualTo(Status.MEDICAL);
+        assertThat(WeightService.analyse(s, 2663, after(s)).status()).isEqualTo(Status.BELOW);
     }
 
     @Test
-    void projectsGoalDate() {
-        var r = WeightService.analyse(series(28, 0.25), 2663);
+    void projectsGoalDateAndReview() {
+        var s = weekly(5, 0.25);
+        var r = WeightService.analyse(s, 2663, after(s));
         assertThat(r.projectedGoalDate()).isAfter(LocalDate.of(2027, 5, 1));
-        assertThat(r.nextReview()).isEqualTo(START.plusDays(28));
+        assertThat(r.nextReview()).isEqualTo(START.plusDays(42));
     }
 }

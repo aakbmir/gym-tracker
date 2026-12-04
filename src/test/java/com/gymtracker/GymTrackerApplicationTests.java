@@ -54,7 +54,7 @@ class GymTrackerApplicationTests {
         String today = LocalDate.now().toString();
         for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
                 "/track?part=biceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
-                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight"}) {
+                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday"}) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
@@ -119,18 +119,38 @@ class GymTrackerApplicationTests {
         mvc.perform(get("/track")).andExpect(content().string(containsString("week-strip")));
     }
 
+    @Autowired com.gymtracker.service.WeightService weightService;
+
     @Test
-    void weightLogging() throws Exception {
-        for (int i = 0; i < 10; i++) {
-            mvc.perform(post("/weight").param("date", LocalDate.of(2026, 11, 1).plusDays(i).toString())
-                    .param("weight", String.valueOf(71 + i * 0.05))).andExpect(status().is3xxRedirection());
+    void weeklyWeightLogging() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(post("/weight").param("date", LocalDate.of(2026, 11, 2).plusWeeks(i).toString())
+                    .param("weight", String.valueOf(71 + i * 0.25))).andExpect(status().is3xxRedirection());
         }
+        // A second reading in the same Mon-Sun week replaces the first.
+        mvc.perform(post("/weight").param("date", "2026-11-25").param("weight", "71.8"))
+                .andExpect(flash().attribute("flash", containsString("replaced")));
+        assertThat(weightService.weighIns()).hasSize(4);
+        assertThat(weightService.weighIns().get(3).weight()).isEqualTo(71.8);
         mvc.perform(get("/weight")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("weight-chart")))
-                .andExpect(content().string(containsString("71.45 kg")));
-        mvc.perform(post("/weight/delete").param("date", "2026-11-10"));
-        mvc.perform(get("/weight")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("71.45 kg"))));
+                .andExpect(content().string(containsString("71.8 kg")));
+        mvc.perform(post("/weight/delete").param("date", "2026-11-25"));
+        assertThat(weightService.weighIns()).hasSize(3);
         mvc.perform(get("/")).andExpect(content().string(containsString("Body weight")));
+    }
+
+    @Test
+    void legDayChecklist() throws Exception {
+        mvc.perform(get("/legday?routine=Legs A&date=2026-12-08"))
+                .andExpect(content().string(containsString("Couch stretch")))
+                .andExpect(content().string(containsString("Knee-to-wall ankle rocks")));
+        mvc.perform(get("/legday?date=2026-12-11")) // a Friday defaults to Legs B
+                .andExpect(content().string(containsString("Pigeon stretch")));
+        mvc.perform(post("/legday/toggle").param("date", "2026-12-08").param("itemId", "1").param("done", "true"))
+                .andExpect(jsonPath("$.done").value(1)).andExpect(jsonPath("$.total").value(9));
+        mvc.perform(post("/legday/toggle").param("date", "2026-12-08").param("itemId", "1").param("done", "false"))
+                .andExpect(jsonPath("$.done").value(0));
     }
 
     @Test

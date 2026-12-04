@@ -27,6 +27,9 @@
                     <small th:if="${split != null and split.parts.contains(p) and p != selected}">auto-selected</small>
                 </a>
             </div>
+            <p class="hint" th:if="${selected != null and (selected.name() == 'LEGS' or selected.name() == 'GLUTES')}">
+                Leg day: do the <a class="link" th:href="@{/legday}">warm-up &amp; stretch checklist</a> before and after.
+            </p>
             <p class="hint" th:if="${split != null and split.parts.size() > 1}">
                 <b th:text="${split.displayName}"></b> day — both groups are selected and listed below.
             </p>
