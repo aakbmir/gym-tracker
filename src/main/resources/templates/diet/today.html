@@ -10,7 +10,7 @@
             <div>
                 <p class="eyebrow" th:text="${date == today} ? 'Today' : ${@fmt.ago(date)}">Today</p>
                 <h1 th:text="${@fmt.date(date)}">Diet</h1>
-                <p class="muted">Tick each item as you eat it. Totals update instantly.</p>
+                <p class="muted">Tick each meal as you eat it. Totals update instantly. Swim day? Add ~200 kcal of carbs below (e.g. +55 g dry rice).</p>
             </div>
             <div class="btn-group">
                 <a class="btn ghost" th:href="@{/diet(date=${date.minusDays(1)})}">‹</a>
@@ -31,6 +31,16 @@
                 <div class="kcal-big small"><b id="protein" th:text="${@fmt.num(T(java.lang.Math).round(dietDay.consumedProtein()))}">0</b>
                     <span th:text="'/ ' + ${@fmt.num(dietDay.plannedProtein())} + ' g'"></span></div>
             </div>
+            <div class="summary-side">
+                <span class="stat-label">Carbs</span>
+                <div class="kcal-big small"><b id="carbs" th:text="${@fmt.num(T(java.lang.Math).round(dietDay.consumedCarbs()))}">0</b>
+                    <span th:text="'/ ' + ${@fmt.num(dietDay.plannedCarbs())} + ' g'"></span></div>
+            </div>
+            <div class="summary-side">
+                <span class="stat-label">Fat</span>
+                <div class="kcal-big small"><b id="fat" th:text="${@fmt.num(T(java.lang.Math).round(dietDay.consumedFat()))}">0</b>
+                    <span th:text="'/ ' + ${@fmt.num(dietDay.plannedFat())} + ' g'"></span></div>
+            </div>
         </section>
 
         <div class="meal-grid">
@@ -42,7 +52,8 @@
                 <label class="food" th:each="i : ${m.value}" th:classappend="${dietDay.isTaken(i.id)} ? 'taken'">
                     <input type="checkbox" class="diet-check" th:value="${i.id}" th:checked="${dietDay.isTaken(i.id)}">
                     <span class="food-name"><b th:text="${i.food}">Oats</b>
-                        <small class="muted" th:text="${i.quantity}">60 g</small></span>
+                        <small class="muted" th:text="${i.quantity}">60 g</small>
+                        <small class="macros" th:text="'P ' + ${@fmt.num(i.protein)} + ' · C ' + ${@fmt.num(i.carbs)} + ' · F ' + ${@fmt.num(i.fat)} + ' g'"></small></span>
                     <span class="food-kcal" th:text="${i.calories} + ' kcal'">300 kcal</span>
                 </label>
             </section>
@@ -67,6 +78,8 @@
                 <label class="grow">Food<input name="food" required placeholder="e.g. Protein bar"></label>
                 <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
                 <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
+                <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
+                <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" value="0"></label>
                 <button class="btn primary" type="submit">Add</button>
             </form>
             <datalist id="meal-list"><option th:each="m : ${meals}" th:value="${m.key}"></option><option>Snack</option></datalist>

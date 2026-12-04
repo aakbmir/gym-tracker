@@ -107,6 +107,19 @@ class GymTrackerApplicationTests {
     }
 
     @Test
+    void leanBulkPlanIsLoaded() throws Exception {
+        var day = diet.day(LocalDate.of(2026, 1, 5));
+        assertThat(day.plannedCalories()).isEqualTo(2663);
+        assertThat(day.plannedProtein()).isEqualTo(179);
+        assertThat(day.plannedCarbs()).isEqualTo(334);
+        assertThat(day.plannedFat()).isEqualTo(73);
+        assertThat(workouts.exercises(BodyPart.CHEST)).hasSize(15);
+        assertThat(workouts.exercises(BodyPart.SHOULDERS)).hasSize(16);
+        mvc.perform(get("/")).andExpect(content().string(containsString("Today&#39;s session")));
+        mvc.perform(get("/track")).andExpect(content().string(containsString("week-strip")));
+    }
+
+    @Test
     void dietTicksAddUpCalories() throws Exception {
         LocalDate d = LocalDate.of(2026, 10, 10);
         var plan = diet.plan();
@@ -117,7 +130,8 @@ class GymTrackerApplicationTests {
                         .param("itemId", String.valueOf(plan.get(1).id())).param("taken", "true"))
                 .andExpect(jsonPath("$.consumedCalories").value(plan.get(0).calories() + plan.get(1).calories()));
         mvc.perform(post("/diet/extra").param("date", d.toString()).param("food", "Protein bar")
-                .param("calories", "200"));
+                .param("calories", "200").param("carbs", "20"));
+        assertThat(diet.day(d).consumedCarbs()).isEqualTo(plan.get(0).carbs() + plan.get(1).carbs() + 20);
         assertThat(diet.day(d).consumedCalories()).isEqualTo(plan.get(0).calories() + plan.get(1).calories() + 200);
 
         mvc.perform(post("/diet/toggle").param("date", d.toString())

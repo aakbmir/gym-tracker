@@ -3,6 +3,7 @@ package com.gymtracker.web;
 import com.gymtracker.model.BodyPart;
 import com.gymtracker.model.NotFoundException;
 import com.gymtracker.model.TrainingSplit;
+import com.gymtracker.model.WeeklySchedule;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
@@ -29,6 +30,12 @@ public class GlobalModel {
 
     @ModelAttribute("today")
     public LocalDate today() { return LocalDate.now(); }
+
+    @ModelAttribute("todayPlan")
+    public WeeklySchedule.Day todayPlan() { return WeeklySchedule.of(LocalDate.now()); }
+
+    @ModelAttribute("week")
+    public List<WeeklySchedule.Day> week() { return WeeklySchedule.week(); }
 
     @ExceptionHandler(NotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)

@@ -10,7 +10,7 @@
             <div>
                 <p class="eyebrow">Stored in data/diet.xlsx</p>
                 <h1>Diet Plan</h1>
-                <p class="muted" th:text="'Planned total: ' + ${dietDay.plannedCalories()} + ' kcal · ' + ${@fmt.num(dietDay.plannedProtein())} + ' g protein per day'"></p>
+                <p class="muted" th:text="'Planned total: ' + ${dietDay.plannedCalories()} + ' kcal · ' + ${@fmt.num(dietDay.plannedProtein())} + ' g protein · ' + ${@fmt.num(dietDay.plannedCarbs())} + ' g carbs · ' + ${@fmt.num(dietDay.plannedFat())} + ' g fat per day'"></p>
             </div>
             <a class="btn primary" th:href="@{/diet}">Tick today's meals</a>
         </header>
@@ -20,9 +20,11 @@
             <form method="post" th:action="@{/diet/plan}" class="form-row">
                 <label>Meal<input name="meal" list="meal-list" required placeholder="Breakfast"></label>
                 <label class="grow">Food<input name="food" required placeholder="e.g. Peanut butter toast"></label>
-                <label>Quantity<input name="quantity" placeholder="2 slices"></label>
+                <label class="grow">Quantity<input name="quantity" placeholder="Brown bread 30 g, peanut butter 20 g"></label>
                 <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
                 <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
+                <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
+                <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" value="0"></label>
                 <button class="btn primary" type="submit">Add</button>
             </form>
         </section>
@@ -33,7 +35,7 @@
                 <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal'"></span>
             </div>
             <table class="table">
-                <thead><tr><th>Food</th><th>Quantity</th><th>kcal</th><th>Protein</th><th class="right">Actions</th></tr></thead>
+                <thead><tr><th>Food</th><th>Quantity</th><th>kcal</th><th>P</th><th>C</th><th>F</th><th class="right">Actions</th></tr></thead>
                 <tbody>
                 <th:block th:each="i : ${m.value}">
                     <tr>
@@ -41,6 +43,8 @@
                         <td th:text="${i.quantity}"></td>
                         <td th:text="${i.calories}"></td>
                         <td th:text="${@fmt.num(i.protein)} + ' g'"></td>
+                        <td th:text="${@fmt.num(i.carbs)} + ' g'"></td>
+                        <td th:text="${@fmt.num(i.fat)} + ' g'"></td>
                         <td class="right actions">
                             <button class="btn small ghost" type="button" th:data-toggle="'item-' + ${i.id}">Edit</button>
                             <form method="post" th:action="@{/diet/plan/{id}/delete(id=${i.id})}"
@@ -50,13 +54,15 @@
                         </td>
                     </tr>
                     <tr th:id="'item-' + ${i.id}" class="edit-row hidden">
-                        <td colspan="5">
+                        <td colspan="7">
                             <form method="post" th:action="@{/diet/plan/{id}(id=${i.id})}" class="form-row">
                                 <label>Meal<input name="meal" list="meal-list" required th:value="${i.meal}"></label>
                                 <label class="grow">Food<input name="food" required th:value="${i.food}"></label>
                                 <label>Quantity<input name="quantity" th:value="${i.quantity}"></label>
                                 <label class="narrow">kcal<input name="calories" type="number" min="0" th:value="${i.calories}"></label>
                                 <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" th:value="${@fmt.num(i.protein)}"></label>
+                                <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" th:value="${@fmt.num(i.carbs)}"></label>
+                                <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" th:value="${@fmt.num(i.fat)}"></label>
                                 <button class="btn primary" type="submit">Save</button>
                                 <button class="btn ghost" type="button" th:data-toggle="'item-' + ${i.id}">Cancel</button>
                             </form>

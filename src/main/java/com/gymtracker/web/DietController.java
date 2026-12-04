@@ -40,6 +40,8 @@ public class DietController {
         DietDay d = service.setTaken(date, itemId, taken);
         return Map.of("consumedCalories", d.consumedCalories(),
                 "consumedProtein", Math.round(d.consumedProtein()),
+                "consumedCarbs", Math.round(d.consumedCarbs()),
+                "consumedFat", Math.round(d.consumedFat()),
                 "plannedCalories", d.plannedCalories(),
                 "percent", d.percent());
     }
@@ -48,8 +50,10 @@ public class DietController {
     public String addExtra(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                            @RequestParam(required = false) String meal, @RequestParam String food,
                            @RequestParam(defaultValue = "0") int calories,
-                           @RequestParam(defaultValue = "0") double protein, RedirectAttributes ra) {
-        service.addExtra(date, meal, food, calories, protein);
+                           @RequestParam(defaultValue = "0") double protein,
+                           @RequestParam(defaultValue = "0") double carbs,
+                           @RequestParam(defaultValue = "0") double fat, RedirectAttributes ra) {
+        service.addExtra(date, meal, food, calories, protein, carbs, fat);
         ra.addFlashAttribute("flash", "Added " + food + " (" + calories + " kcal).");
         return "redirect:/diet?date=" + date;
     }

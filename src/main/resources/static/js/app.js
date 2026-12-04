@@ -66,6 +66,8 @@
         .then(function (d) {
           document.getElementById('kcal').textContent = d.consumedCalories;
           document.getElementById('protein').textContent = d.consumedProtein;
+          document.getElementById('carbs').textContent = d.consumedCarbs;
+          document.getElementById('fat').textContent = d.consumedFat;
           document.getElementById('kcal-bar').style.width = d.percent + '%';
         })
         .catch(function () {

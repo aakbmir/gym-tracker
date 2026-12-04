@@ -36,7 +36,7 @@
                 <div class="kcal-big"><b th:text="${dietDay.consumedCalories()}">0</b>
                     <span th:text="'/ ' + ${dietDay.plannedCalories()} + ' kcal'"></span></div>
                 <div class="progress"><span th:style="'width:' + ${dietDay.percent()} + '%'"></span></div>
-                <p class="muted small" th:text="'Protein ' + ${@fmt.num(dietDay.consumedProtein())} + ' g'"></p>
+                <p class="muted small" th:text="'Protein ' + ${@fmt.num(dietDay.consumedProtein())} + ' g · Carbs ' + ${@fmt.num(dietDay.consumedCarbs())} + ' g · Fat ' + ${@fmt.num(dietDay.consumedFat())} + ' g'"></p>
                 <p class="muted" th:if="${dietDay.eaten().isEmpty()}">No meals ticked for this day.</p>
                 <ul class="plain eaten">
                     <li th:each="e : ${dietDay.eaten()}">

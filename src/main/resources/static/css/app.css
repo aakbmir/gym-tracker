@@ -227,6 +227,22 @@ textarea { resize: vertical; }
 .food.taken b { text-decoration: line-through; text-decoration-color: rgba(22,163,74,.5); }
 .food.taken .food-kcal { color: var(--ok); font-weight: 600; }
 
+/* ---------- today's plan ---------- */
+.today-plan { border-left: 4px solid var(--c); }
+.plan-title { display: flex; align-items: baseline; gap: 10px; font-size: 20px; margin: 4px 0 6px; }
+.plan-title small { font-size: 14px; font-weight: 500; }
+.plan-pick { margin: 0 0 14px; }
+.btn-group.wrap { flex-wrap: wrap; }
+.part-btn { border-color: color-mix(in srgb, var(--c) 40%, white); }
+.part-btn:hover { background: color-mix(in srgb, var(--c) 8%, white); }
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; }
+.week-day { border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; min-width: 0; }
+.week-day span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-day.rest { opacity: .55; }
+.week-day.current { border-color: var(--accent); background: var(--accent-soft); }
+.macros { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.summary-side { min-width: 110px; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 980px) {
   .stats { grid-template-columns: repeat(2, 1fr); }
@@ -241,4 +257,5 @@ textarea { resize: vertical; }
   .cal-cell { min-height: 64px; }
   .mini-chip { font-size: 0; width: 10px; height: 10px; padding: 0; background: var(--c); }
   .summary { flex-direction: column; align-items: stretch; gap: 14px; }
+  .week-strip { grid-template-columns: repeat(4, 1fr); }
 }

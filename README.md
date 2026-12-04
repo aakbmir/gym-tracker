@@ -25,7 +25,7 @@ To build a standalone jar for hosting later: `./mvnw package` → `target/gym-tr
 
 | Sidebar item | What it does |
 |---|---|
-| **Dashboard** | Days trained this week, today's calories/protein, today's logged exercises, last time each split was trained. |
+| **Dashboard** | Today's session from the weekly schedule (Mon Chest+Triceps, Tue Legs A, Wed Back+Biceps, Thu Shoulders, Fri Legs B), days trained this week, today's calories/protein, today's logged exercises, last time each split was trained. |
 | **Add Workouts** | One page per body part (Chest, Triceps, Back, Biceps, Shoulders, Legs, Glutes, Abs). Add, edit and delete exercises with equipment, target sets × reps and notes. |
 | **Track Workout** | Pick a body part — its partner is auto-selected (Chest ↔ Triceps, Back ↔ Biceps; Shoulders, Legs, Glutes, Abs are on their own). Every exercise shows when you last did it and your top set. Open an exercise to see **last session set by set (reps + weight)**, your bests, full history, and log today's sets (pre-filled with last time's numbers). Any past date can be logged or edited. |
 | **Calendar** | Month view: which body parts you trained each day and calories eaten. Click a day for the full breakdown. |
@@ -37,14 +37,16 @@ To build a standalone jar for hosting later: `./mvnw package` → `target/gym-tr
 | File | Sheets |
 |---|---|
 | `chest.xlsx`, `triceps.xlsx`, `back.xlsx`, `biceps.xlsx`, `shoulders.xlsx`, `legs.xlsx`, `glutes.xlsx`, `abs.xlsx` | **Exercises** (ID, Exercise, Equipment, Target Sets, Target Reps, Notes) · **Workout Log** (Date, Exercise ID, Exercise, Set, Reps, Weight (kg), Notes) — one row per set |
-| `diet.xlsx` | **Diet Plan** (ID, Meal, Food, Quantity, Calories, Protein) · **Daily Log** (Date, Item ID, Meal, Food, Calories, Protein) — one row per item eaten; off-plan items have a negative ID |
+| `diet.xlsx` | **Diet Plan** (ID, Meal, Food, Quantity, Calories, Protein, Carbs, Fat) · **Daily Log** (Date, Item ID, Meal, Food, Calories, Protein, Carbs, Fat) — one row per item eaten; off-plan items have a negative ID |
 
 Missing files are recreated with starter content on startup. You can edit the files in Excel while
 the app is stopped (dates as `yyyy-mm-dd` or real Excel dates both work). Commit the `data/` folder
 to keep your history in git.
 
-> The diet plan currently holds a **sample plan**. Replace it from the Diet Plan page, by editing
-> `data/diet.xlsx`, or ask Claude to import it from your diet context file.
+> Loaded from the lean-bulk context (4 Dec 2026): the 6-meal diet (≈2,660 kcal · 179 g protein ·
+> 334 g carbs · 73 g fat), the exercise library per body part (role and equipment alternatives in
+> the Notes column; Legs A/B exercises are tagged by day) and the Mon–Fri schedule shown on the
+> dashboard (`model/WeeklySchedule`).
 
 ## Code layout
 

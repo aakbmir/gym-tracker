@@ -44,5 +44,26 @@
 
 <div th:fragment="flash" th:if="${flash}" class="flash" th:text="${flash}">Saved.</div>
 
+        <section th:fragment="todayPlan" class="card today-plan" th:style="${todayPlan.isRest()} ? '' : '--c:' + ${todayPlan.parts()[0].color}">
+            <div class="card-head">
+                <div>
+                    <p class="eyebrow" th:text="'Today\'s session · ' + ${#strings.capitalize(#strings.toLowerCase(todayPlan.dayOfWeek().name()))}">Today</p>
+                    <h2 class="plan-title"><span th:text="${todayPlan.session()}">Chest + Triceps</span>
+                        <small class="muted" th:text="${todayPlan.duration()}"></small></h2>
+                </div>
+            </div>
+            <p class="plan-pick" th:text="${todayPlan.pick()}"></p>
+            <div class="btn-group wrap" th:unless="${todayPlan.isRest()}">
+                <a th:each="p : ${todayPlan.parts()}" class="btn part-btn" th:style="'--c:' + ${p.color}"
+                   th:href="@{/track(part=${p.slug})}"><span class="dot"></span><span th:text="'Track ' + ${p.displayName}"></span></a>
+            </div>
+            <div class="week-strip">
+                <div th:each="d : ${week}" class="week-day" th:classappend="${(d == todayPlan ? 'current ' : '') + (d.isRest() ? 'rest' : '')}">
+                    <b th:text="${d.shortName()}">Mon</b>
+                    <span th:text="${d.isRest()} ? 'Rest' : ${#strings.substringBefore(d.session() + ':', ':')}">Chest + Triceps</span>
+                </div>
+            </div>
+        </section>
+
 </body>
 </html>

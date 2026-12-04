@@ -36,7 +36,9 @@ public class DietService {
         List<DietLogEntry> extras = eaten.stream().filter(DietLogEntry::isExtra).toList();
         int planned = book.plan().stream().mapToInt(DietItem::calories).sum();
         double plannedProtein = book.plan().stream().mapToDouble(DietItem::protein).sum();
-        return new DietDay(date, taken, eaten, extras, planned, plannedProtein);
+        double plannedCarbs = book.plan().stream().mapToDouble(DietItem::carbs).sum();
+        double plannedFat = book.plan().stream().mapToDouble(DietItem::fat).sum();
+        return new DietDay(date, taken, eaten, extras, planned, plannedProtein, plannedCarbs, plannedFat);
     }
 
     public synchronized DietDay setTaken(LocalDate date, int itemId, boolean taken) {
@@ -45,17 +47,20 @@ public class DietService {
         if (taken) {
             DietItem item = book.plan().stream().filter(i -> i.id() == itemId).findFirst()
                     .orElseThrow(() -> new NotFoundException("No diet item " + itemId));
-            book.log().add(new DietLogEntry(date, itemId, item.meal(), item.food(), item.calories(), item.protein()));
+            book.log().add(new DietLogEntry(date, itemId, item.meal(), item.food(), item.calories(), item.protein(),
+                    item.carbs(), item.fat()));
         }
         repo.save(book);
         return day(date);
     }
 
-    public synchronized void addExtra(LocalDate date, String meal, String food, int calories, double protein) {
+    public synchronized void addExtra(LocalDate date, String meal, String food, int calories,
+                                      double protein, double carbs, double fat) {
         if (food == null || food.isBlank()) throw new IllegalArgumentException("Food name is required");
         DietBook book = repo.load();
         int id = -(book.log().stream().filter(DietLogEntry::isExtra).mapToInt(e -> -e.itemId()).max().orElse(0) + 1);
-        book.log().add(new DietLogEntry(date, id, blankTo(meal, "Extra"), food.trim(), calories, protein));
+        book.log().add(new DietLogEntry(date, id, blankTo(meal, "Extra"), food.trim(), calories,
+                protein, carbs, fat));
         repo.save(book);
     }
 
@@ -97,7 +102,11 @@ public class DietService {
         if (f.food() == null || f.food().isBlank()) throw new IllegalArgumentException("Food name is required");
         return new DietItem(id, blankTo(f.meal(), "Other"), f.food().trim(),
                 f.quantity() == null ? "" : f.quantity().trim(),
-                f.calories() == null ? 0 : f.calories(), f.protein() == null ? 0 : f.protein());
+                f.calories() == null ? 0 : f.calories(), nz(f.protein()), nz(f.carbs()), nz(f.fat()));
+    }
+
+    private static double nz(Double d) {
+        return d == null ? 0 : d;
     }
 
     private static String blankTo(String s, String fallback) {
