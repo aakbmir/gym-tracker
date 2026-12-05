@@ -20,7 +20,7 @@
         <a th:href="@{/}" class="nav-link" th:classappend="${cp == '/'} ? 'active'">
             <svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Dashboard</a>
 
-        <details class="nav-group">
+        <details class="nav-group" data-group="workouts">
             <summary class="nav-link" th:classappend="${#strings.startsWith(cp, '/workouts')} ? 'active'">
                 <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add Workouts
                 <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
@@ -46,7 +46,7 @@
            th:classappend="${#strings.startsWith(cp, '/calendar') or #strings.startsWith(cp, '/day')} ? 'active'">
             <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
 
-        <details class="nav-group">
+        <details class="nav-group" data-group="diet">
             <summary class="nav-link" th:classappend="${cp == '/weight' or #strings.startsWith(cp, '/diet')} ? 'active'">
                 <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Diet &amp; Weight
                 <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
@@ -60,6 +60,16 @@
             </div>
         </details>
     </nav>
+    <script>
+        // Keep sidebar groups open or closed across pages, exactly as the user left them (collapsed by default).
+        document.querySelectorAll('.nav-group[data-group]').forEach(function (g) {
+            var key = 'sidebar.' + g.dataset.group;
+            try { g.open = localStorage.getItem(key) === 'open'; } catch (e) {}
+            g.addEventListener('toggle', function () {
+                try { localStorage.setItem(key, g.open ? 'open' : 'closed'); } catch (e) {}
+            });
+        });
+    </script>
     <div class="sidebar-foot">
         <a th:href="@{/export}" class="backup-link">⤓ Download backup (.xlsx)</a>
         <form th:if="${loginEnabled}" method="post" th:action="@{/logout}" class="logout-form">
