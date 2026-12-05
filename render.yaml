@@ -4,12 +4,13 @@ services:
   - type: web
     name: gym-tracker
     runtime: docker
+    region: frankfurt     # same region as the database, so it can use the database's internal URL
     plan: free            # sleeps after 15 min idle; the first visit after that takes about a minute
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: true      # redeploys on every push to main
     envVars:
-      - key: DB_URL       # jdbc:postgresql://<host>/<database>?sslmode=require
+      - key: DB_URL       # internal: jdbc:postgresql://<dpg-...-a>:5432/<database>  (external: <host>.frankfurt-postgres.render.com/...?sslmode=require)
         sync: false
       - key: DB_USERNAME
         sync: false

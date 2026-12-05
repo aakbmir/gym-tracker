@@ -11,7 +11,7 @@ RUN ./mvnw -q -B -DskipTests package && cp target/gym-tracker-*.jar /app.jar
 # Run stage: just a JRE and the jar.
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --uid 10001 gym && mkdir -p /app/data && chown gym /app/data
+RUN useradd --system --uid 10001 gym
 COPY --from=build /app.jar /app/app.jar
 USER gym
 ENV PORT=8080 \
