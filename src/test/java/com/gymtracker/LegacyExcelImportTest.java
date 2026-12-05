@@ -2,7 +2,6 @@ package com.gymtracker;
 
 import com.gymtracker.model.BodyPart;
 import com.gymtracker.service.DietService;
-import com.gymtracker.service.MobilityService;
 import com.gymtracker.service.WeightService;
 import com.gymtracker.service.WorkoutService;
 import com.gymtracker.storage.ExcelStore;
@@ -56,7 +55,6 @@ class LegacyExcelImportTest {
     @Autowired WorkoutService workouts;
     @Autowired DietService diet;
     @Autowired WeightService weights;
-    @Autowired MobilityService mobility;
 
     @Test
     void importsExercisesAndTheirLog() {
@@ -82,6 +80,8 @@ class LegacyExcelImportTest {
     @Test
     void keepsOneWeighInPerWeekAndSeedsMissingRoutines() {
         assertThat(weights.weighIns()).extracting("weight").containsExactly(71.4, 71.6);
-        assertThat(mobility.routines()).containsExactly("Legs A", "Legs B");
+        // No mobility.xlsx: the starter leg-day warm-ups and stretches become Legs / Glutes exercises.
+        assertThat(workouts.exercises(BodyPart.LEGS)).extracting("name").contains("Couch stretch");
+        assertThat(workouts.exercises(BodyPart.GLUTES)).extracting("name").contains("Pigeon stretch");
     }
 }

@@ -34,7 +34,6 @@ public class TodayWorkoutController {
         model.addAttribute("plan", plan);
         model.addAttribute("planParts", plan.keySet());
         model.addAttribute("planPartSlugs", String.join(",", plan.keySet().stream().map(BodyPart::getSlug).toList()));
-        model.addAttribute("hasLegs", plan.containsKey(BodyPart.LEGS) || plan.containsKey(BodyPart.GLUTES));
         model.addAttribute("doneCount", progress[0]);
         model.addAttribute("totalCount", progress[1]);
         return "today";

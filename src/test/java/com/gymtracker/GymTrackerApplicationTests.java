@@ -55,7 +55,7 @@ class GymTrackerApplicationTests {
                 .andExpect(header().string("Content-Disposition", containsString("gym-tracker-backup-")))
                 .andReturn().getResponse().getContentAsByteArray();
         try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsx))) {
-            assertThat(wb.getNumberOfSheets()).isEqualTo(8);
+            assertThat(wb.getNumberOfSheets()).isEqualTo(6);
             assertThat(wb.getSheet("Exercises").getLastRowNum()).isGreaterThan(80);
             assertThat(wb.getSheet("Diet Plan").getRow(1).getCell(2).getStringCellValue()).isEqualTo("Banana + creatine water");
         }
@@ -63,10 +63,9 @@ class GymTrackerApplicationTests {
 
     @Test
     void everyPageRenders() throws Exception {
-        String today = LocalDate.now().toString();
         for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
                 "/track?parts=biceps", "/track?parts=chest,triceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
-                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday", "/today", "/today?date=2026-01-01", "/diet/history", "/diet/history?range=7", "/diet/history?range=0", "/diet/history?range=999"}) {
+                "/day/2026-01-05", "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/today", "/today?date=2026-01-01", "/diet/history", "/diet/history?range=7", "/diet/history?range=0", "/diet/history?range=999"}) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
@@ -353,16 +352,28 @@ class GymTrackerApplicationTests {
     }
 
     @Test
-    void legDayChecklist() throws Exception {
-        mvc.perform(get("/legday?routine=Legs A&date=2026-12-08"))
-                .andExpect(content().string(containsString("Couch stretch")))
-                .andExpect(content().string(containsString("Knee-to-wall ankle rocks")));
-        mvc.perform(get("/legday?date=2026-12-11")) // a Friday defaults to Legs B
-                .andExpect(content().string(containsString("Pigeon stretch")));
-        mvc.perform(post("/legday/toggle").param("date", "2026-12-08").param("itemId", "1").param("done", "true"))
-                .andExpect(jsonPath("$.done").value(1)).andExpect(jsonPath("$.total").value(9));
-        mvc.perform(post("/legday/toggle").param("date", "2026-12-08").param("itemId", "1").param("done", "false"))
-                .andExpect(jsonPath("$.done").value(0));
+    void legDayRoutinesAreNormalExercises() throws Exception {
+        var legs = workouts.exercises(BodyPart.LEGS);
+        var glutes = workouts.exercises(BodyPart.GLUTES);
+        // Legs A warm-ups open the Legs list, its stretches close it; Legs B lives under Glutes.
+        assertThat(legs.get(0).name()).isEqualTo("Bike");
+        assertThat(legs.get(0).equipment()).isEqualTo("Warm-up");
+        assertThat(legs).extracting(e -> e.name()).contains("Knee-to-wall ankle rocks", "Couch stretch");
+        assertThat(legs.get(legs.size() - 1).equipment()).isEqualTo("Stretch");
+        assertThat(glutes).extracting(e -> e.name()).contains("90/90 hip switches", "Pigeon stretch", "Barbell Hip Thrust");
+        var couch = legs.stream().filter(e -> e.name().equals("Couch stretch")).findFirst().orElseThrow();
+        assertThat(couch.targetSets()).isEqualTo(2);
+        assertThat(couch.targetReps()).isEqualTo("60 s / side");
+        mvc.perform(get("/legday")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void calendarOpensTodaysWorkoutForToday() throws Exception {
+        LocalDate today = LocalDate.now();
+        mvc.perform(get("/day/" + today)).andExpect(redirectedUrl("/today"));
+        mvc.perform(get("/day/" + today.minusDays(1))).andExpect(status().isOk());
+        mvc.perform(get("/calendar")).andExpect(content().string(containsString("href=\"/today\"")))
+                .andExpect(content().string(containsString("href=\"/day/" + today.minusDays(1) + "\"")));
     }
 
     @Test

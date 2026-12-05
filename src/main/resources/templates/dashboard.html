@@ -17,7 +17,7 @@
         <section class="card">
             <div class="card-head">
                 <h2 th:text="'Today\'s training · ' + ${#temporals.format(today, 'EEEE')}">Today's training · Saturday</h2>
-                <a class="link" th:href="@{/day/{d}(d=${today})}">Open day view →</a>
+                <a class="link" th:href="@{/today}">Open today's workout →</a>
             </div>
             <p class="muted" th:if="${todayWorkout.isEmpty()}">Nothing logged yet today. Pick a body part below to get started.</p>
             <div class="day-parts dash-parts" th:unless="${todayWorkout.isEmpty()}">

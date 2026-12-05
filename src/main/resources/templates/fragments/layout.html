@@ -30,7 +30,7 @@
 
         <details class="nav-group" data-group="workout">
             <summary class="nav-link"
-                     th:classappend="${#strings.startsWith(cp, '/workouts') or #strings.startsWith(cp, '/track') or cp == '/today'} ? 'active'">
+                     th:classappend="${#strings.startsWith(cp, '/workouts') or #strings.startsWith(cp, '/track')} ? 'active'">
                 <svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Workout
                 <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="sub-nav">
@@ -38,13 +38,9 @@
                     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add Workouts</span></a>
                 <a th:href="@{/track}" class="sub-link" th:classappend="${#strings.startsWith(cp, '/track')} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg><span>Track Workout</span></a>
-                <a th:href="@{/today}" class="sub-link" th:classappend="${cp == '/today'} ? 'active'">
-                    <svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h7M16 16l2 2 4-4"/></svg><span>Today's Workout</span></a>
             </div>
         </details>
 
-        <a th:href="@{/legday}" class="nav-link" th:classappend="${cp == '/legday'} ? 'active'">
-            <svg viewBox="0 0 24 24"><path d="M9 6l2 2 4-4M9 13l2 2 4-4M4 5h2M4 12h2M4 19h2M9 19h11"/></svg>Leg Day Checklist</a>
 
         <a th:href="@{/calendar}" class="nav-link"
            th:classappend="${#strings.startsWith(cp, '/calendar') or #strings.startsWith(cp, '/day')} ? 'active'">
@@ -112,8 +108,6 @@
             </div>
             <p class="plan-pick" th:text="${todayPlan.pick()}"></p>
             <div class="btn-group wrap" th:unless="${todayPlan.isRest()}">
-                <a class="btn primary" th:if="${todayPlan.parts().contains(T(com.gymtracker.model.BodyPart).LEGS)}"
-                   th:href="@{/legday}">Warm-up &amp; stretch checklist</a>
                 <a th:each="p : ${todayPlan.parts()}" class="btn part-btn" th:style="'--c:' + ${p.color}"
                    th:href="@{/track(parts=${p.slug})}"><span class="dot"></span><span th:text="'Track ' + ${p.displayName}"></span></a>
             </div>

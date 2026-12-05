@@ -26,9 +26,6 @@
                     <span th:text="${p.displayName}">Chest</span>
                 </a>
             </div>
-            <p class="hint" th:if="${selectedParts.contains(T(com.gymtracker.model.BodyPart).LEGS) or selectedParts.contains(T(com.gymtracker.model.BodyPart).GLUTES)}">
-                Leg day: do the <a class="link" th:href="@{/legday}">warm-up &amp; stretch checklist</a> before and after.
-            </p>
         </section>
 
         <a th:if="${planTotal > 0}" th:href="@{/today}" class="card continue-card">

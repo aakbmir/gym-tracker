@@ -48,13 +48,7 @@ public class ExportController {
                 sheet("Diet Log", List.of("Date", "Plan Item ID", "Meal", "Food", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Quantity"),
                         "select log_date, item_id, meal, food, calories, protein, carbs, fat, quantity from diet_log order by log_date, id"),
                 sheet("Weigh-ins", List.of("Date", "Weight (kg)", "Notes"),
-                        "select weigh_date, weight, notes from weigh_in order by weigh_date"),
-                sheet("Leg Day Routines", List.of("ID", "Routine", "Phase", "Item", "Dose", "Notes"),
-                        "select id, routine, phase, name, dose, notes from mobility_item order by position, id"),
-                sheet("Leg Day Log", List.of("Date", "Item ID", "Routine", "Item"),
-                        """
-                        select l.log_date, i.id, i.routine, i.name
-                        from mobility_log l join mobility_item i on i.id = l.item_id order by l.log_date, i.position"""));
+                        "select weigh_date, weight, notes from weigh_in order by weigh_date"));
 
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition",

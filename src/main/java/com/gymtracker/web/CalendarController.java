@@ -65,6 +65,7 @@ public class CalendarController {
 
     @GetMapping("/day/{date}")
     public String day(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Model model) {
+        if (date.equals(LocalDate.now())) return "redirect:/today"; // today opens Today's Workout
         model.addAttribute("date", date);
         model.addAttribute("workout", workouts.day(date));
         model.addAttribute("dietDay", diet.day(date));
