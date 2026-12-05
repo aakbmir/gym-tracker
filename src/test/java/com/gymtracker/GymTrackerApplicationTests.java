@@ -66,7 +66,7 @@ class GymTrackerApplicationTests {
         String today = LocalDate.now().toString();
         for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
                 "/track?parts=biceps", "/track?parts=chest,triceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
-                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday", "/today", "/today?date=2026-01-01"}) {
+                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday", "/today", "/today?date=2026-01-01", "/diet/history", "/diet/history?range=7", "/diet/history?range=0", "/diet/history?range=999"}) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
@@ -213,6 +213,26 @@ class GymTrackerApplicationTests {
         assertThat(diet.day(old).isTaken(foods.get(5))).isTrue();
         diet.setFoodTaken(old, breakfast.id(), 5, false);              // untick the whey only
         assertThat(diet.day(old).consumedCalories()).isEqualTo(breakfast.calories() - foods.get(5).calories());
+    }
+
+    @Test
+    void dietHistoryShowsEachDaysTotal() throws Exception {
+        LocalDate d1 = LocalDate.now().minusDays(2), d2 = LocalDate.now().minusDays(1);
+        var plan = diet.plan();
+        diet.setTaken(d1, plan.get(0).id(), true);
+        diet.setTaken(d1, plan.get(1).id(), true);
+        diet.addExtra(d2, "Snack", "Toast", "", 2300, 100, 300, 60);
+        int day1 = plan.get(0).calories() + plan.get(1).calories();
+
+        var totals = diet.totalsBetween(d1, d2);
+        assertThat(totals).extracting(t -> t.calories()).contains(day1, 2300);
+
+        mvc.perform(get("/diet/history").param("range", "7"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Calories per day")))
+                .andExpect(content().string(containsString(String.format("%,d", 2300))))
+                .andExpect(content().string(containsString(String.valueOf(day1))))
+                .andExpect(content().string(containsString("Week by week")));
     }
 
     @Test

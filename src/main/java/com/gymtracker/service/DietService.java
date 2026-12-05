@@ -227,6 +227,22 @@ public class DietService {
         db.sql("delete from diet_log where id = ? and log_date = ?").params(logId, date).update();
     }
 
+    /** Daily totals of what was eaten between two dates (inclusive); days with nothing logged are left out. */
+    public List<DietDayTotal> totalsBetween(LocalDate from, LocalDate to) {
+        return db.sql("""
+                        select log_date, sum(calories) as kcal, sum(protein) as p, sum(carbs) as c, sum(fat) as f, count(*) as n
+                        from diet_log where log_date between ? and ? group by log_date order by log_date""")
+                .params(from, to)
+                .query((rs, i) -> new DietDayTotal(rs.getObject("log_date", LocalDate.class), rs.getInt("kcal"),
+                        rs.getDouble("p"), rs.getDouble("c"), rs.getDouble("f"), rs.getInt("n")))
+                .list();
+    }
+
+    /** The first day anything was logged, if any. */
+    public Optional<LocalDate> firstLogDate() {
+        return db.sql("select log_date from diet_log order by log_date limit 1").query(LocalDate.class).optional();
+    }
+
     public Map<LocalDate, Integer> caloriesBetween(LocalDate from, LocalDate to) {
         Map<LocalDate, Integer> out = new TreeMap<>();
         db.sql("select log_date, sum(calories) as kcal from diet_log where log_date between ? and ? group by log_date")

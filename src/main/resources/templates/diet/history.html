@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Diet History')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main">
+        <header class="page-head">
+            <div>
+                <p class="eyebrow">Diet</p>
+                <h1>Diet History</h1>
+                <p class="muted" th:text="'Calories you ate each day, against your plan of ' + ${#numbers.formatInteger(planned, 1, 'COMMA')} + ' kcal.'">Calories you ate each day.</p>
+            </div>
+            <div class="seg" role="group" aria-label="Time range">
+                <a th:each="r : ${ranges}" class="seg-btn" th:classappend="${r == range} ? 'active'"
+                   th:href="@{/diet/history(range=${r})}" th:text="${r == 0} ? 'All' : ${r} + ' days'">30 days</a>
+            </div>
+        </header>
+
+        <section class="card empty" th:if="${days.isEmpty()}">
+            <h2>Nothing logged in this period</h2>
+            <p class="muted">Tick what you eat on Diet Today and each day's total shows up here.</p>
+            <a class="btn primary" th:href="@{/diet}">Go to Diet Today →</a>
+        </section>
+
+        <th:block th:unless="${days.isEmpty()}">
+            <section class="stats">
+                <div class="stat">
+                    <span class="stat-label">Average per day</span>
+                    <span class="stat-value"><b th:text="${#numbers.formatInteger(avgKcal, 1, 'COMMA')}">2,540</b><small>kcal</small></span>
+                    <span class="muted small" th:text="${planned == 0 ? '' : (avgKcal * 100 / planned) + '% of plan'}"></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Average protein</span>
+                    <span class="stat-value"><b th:text="${avgProtein}">170</b><small>g</small></span>
+                    <span class="muted small" th:text="'plan ' + ${plannedProtein} + ' g'"></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Days logged</span>
+                    <span class="stat-value"><b th:text="${logged}">12</b><small th:text="'of ' + ${spanDays}">of 30</small></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Days on plan</span>
+                    <span class="stat-value"><b th:text="${onPlan}">8</b><small th:text="'of ' + ${logged}">of 12</small></span>
+                    <span class="muted small">within ±10% of plan kcal</span>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Calories per day</h2>
+                    <span class="muted small">Dashed line = plan · tap or hover a bar for details</span>
+                </div>
+                <div class="chart-wrap" id="diet-chart"></div>
+                <script th:inline="javascript">window.dietHistory = /*[[${chartData}]]*/ {};</script>
+            </section>
+
+            <section class="card">
+                <h2>Week by week</h2>
+                <table class="table stack">
+                    <thead><tr><th>Week of</th><th>Days logged</th><th>Average kcal</th><th>Average protein</th><th class="right">vs plan</th></tr></thead>
+                    <tbody>
+                    <tr th:each="w : ${weeks}">
+                        <td class="cell-title"><b th:text="${@fmt.shortDate(w.start())}">1 Dec</b></td>
+                        <td data-label="Days logged" th:text="${w.days()} + ' / 7'">5 / 7</td>
+                        <td data-label="Average kcal" th:text="${#numbers.formatInteger(w.avgCalories(), 1, 'COMMA')} + ' kcal'">2,500 kcal</td>
+                        <td data-label="Average protein" th:text="${@fmt.num(w.avgProtein())} + ' g'">170 g</td>
+                        <td data-label="vs plan" class="right" th:text="${w.percent()} + '%'">94%</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="card">
+                <h2>Day by day</h2>
+                <table class="table stack">
+                    <thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th class="right"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${days}">
+                        <td class="cell-title"><b th:text="${@fmt.date(d.date())}">Mon, 1 Dec</b>
+                            <span class="muted small" th:text="' · ' + ${d.foods()} + ' food' + (${d.foods()} == 1 ? '' : 's')"></span></td>
+                        <td data-label="Calories">
+                            <span class="kcal-cell">
+                                <b th:text="${#numbers.formatInteger(d.calories(), 1, 'COMMA')}">2,500</b>
+                                <span class="muted small" th:text="${d.percentOf(planned)} + '%'">94%</span>
+                                <span class="mini-bar" aria-hidden="true"><span th:style="'width:' + ${T(java.lang.Math).min(100, d.percentOf(planned))} + '%'"></span></span>
+                            </span>
+                        </td>
+                        <td data-label="Protein" th:text="${@fmt.num(T(java.lang.Math).round(d.protein()))} + ' g'">170 g</td>
+                        <td data-label="Carbs" th:text="${@fmt.num(T(java.lang.Math).round(d.carbs()))} + ' g'">300 g</td>
+                        <td data-label="Fat" th:text="${@fmt.num(T(java.lang.Math).round(d.fat()))} + ' g'">70 g</td>
+                        <td class="right actions"><a class="btn small ghost" th:href="@{/diet(date=${d.date()})}">Open</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </th:block>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/diet-chart.js}"></script>
+</body>
+</html>
