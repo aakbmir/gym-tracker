@@ -8,8 +8,3 @@ DB_USERNAME=<user>
 DB_PASSWORD=<password>
 # Own schema for the gym tracker's tables (needed if the database is shared with another app).
 DB_SCHEMA=gym
-
-# One-time copy of your local data into the database above: uncomment for ONE start, then comment it out again.
-#GYMTRACKER_COPY_FROM=jdbc:h2:file:./data/gymtracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
-# Only if the database already holds gym-tracker data you want to overwrite:
-#GYMTRACKER_COPY_REPLACE=true

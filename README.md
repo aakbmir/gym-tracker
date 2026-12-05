@@ -29,7 +29,7 @@ To build a standalone jar for hosting: `./mvnw package` → `target/gym-tracker-
 | Your computer (default) | Embedded H2 database file `data/gymtracker.mv.db`. Nothing to set up. Not committed to git. |
 | PostgreSQL | Set `DB_URL=jdbc:postgresql://host:5432/dbname?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, and optionally `DB_SCHEMA` (e.g. `gym`, to keep the tables in their own schema when the database is shared with another app). |
 
-Set these as environment variables (Render, Fly) or, on your computer, in `config/application.properties`
+Set these as environment variables (Render) or, on your computer, in `config/application.properties`
 (copy `config/application.properties.example`; the file is git-ignored, so the password stays off GitHub).
 
 The schema is created and upgraded automatically by Flyway (`src/main/resources/db/migration`).
@@ -59,39 +59,8 @@ The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app 
 **3.** Click **Apply**. The first build takes a few minutes. Your site is at `https://gym-tracker-xxxx.onrender.com`.
 
 Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
-On a fresh database the app starts with the starter exercise library and diet plan (migration V5). To bring the data you entered locally, see below.
+On a fresh database the app starts with the starter exercise library and diet plan (migration V5).
 To change the database later: service → **Environment** → edit the `DB_*` values → **Save, rebuild, and deploy**.
-
-## Move your local data to another database
-
-Everything you saved on localhost is in `data/gymtracker.mv.db`. To copy it into a PostgreSQL database, start the
-app **once on your computer** pointed at that database with the copy switch on:
-
-1. Copy `config/application.properties.example` to `config/application.properties` and fill in `DB_URL`,
-   `DB_USERNAME`, `DB_PASSWORD`, `DB_SCHEMA`.
-2. Uncomment the `GYMTRACKER_COPY_FROM=...` line and start the app (IntelliJ or `./run.sh`). It brings the local
-   file up to date, copies every table with its ids and logs `Data copy finished`.
-3. Check your data at http://localhost:8080, stop the app and comment the `GYMTRACKER_COPY_FROM` line out again.
-
-The copy refuses to run if the target already holds gym-tracker data (`GYMTRACKER_COPY_REPLACE=true` deletes that
-data first). Never set `GYMTRACKER_COPY_FROM` on Render. The local file stays as it was, as a backup.
-
-## Deploy to Fly.io (alternative)
-
-The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres and login rules are the same as on Render.
-
-1. Install flyctl (`brew install flyctl`, or `curl -L https://fly.io/install.sh | sh`; on Windows `pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"`) and run `fly auth login`.
-2. In the repo folder: `fly launch --no-deploy`. Keep the existing `fly.toml`. Pick a unique app name and the region nearest you. Say **no** to any database it offers.
-3. Create the database (`fly mpg create`, same region, smallest plan), read its host, database, user and password
-   (`fly mpg status <cluster-id>` or the Fly dashboard), and set them:
-   ```
-   fly secrets set DB_URL='jdbc:postgresql://<host>:5432/<database>?sslmode=require' DB_USERNAME=<user> DB_PASSWORD=<password>
-   ```
-4. Set your login: `fly secrets set GYMTRACKER_USERNAME=<name> GYMTRACKER_PASSWORD=<long password>`
-5. `fly deploy`, then `fly open`.
-
-Logs: `fly logs`. The machine stops when idle and starts on the next visit; the first load after a pause takes a few seconds.
-On a fresh database the app starts with the starter exercise library and diet plan; to bring your local data, see *Move your local data* above.
 
 Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a password the app stays open, which is fine on your own computer.
 
@@ -125,8 +94,7 @@ src/main/java/com/gymtracker/
   repository/   Spring Data JPA repositories
   model/        Records the pages use: BodyPart, Exercise, SetEntry, WorkoutSession, Diet*, ...
   service/      WorkoutService, WorkoutPlanService, DietService, WeightService, NutritionService
-  config/       SecurityConfig (login), DatabaseSchemaConfig (DB_SCHEMA)
-  seed/         DataCopy — one-time copy of local data into another database (temporary)
+  config/       SecurityConfig (login)
   storage/      ExcelStore — writes the Download backup .xlsx
 src/main/java/db/migration/      V4 (Java migration: leg-day checklist → exercises)
 src/main/resources/db/migration/ V1–V3 schema, V5 starter data
@@ -139,5 +107,4 @@ Formatting: the code is formatted by [Spotless](https://github.com/diffplug/spot
 Run `./mvnw spotless:apply` before committing; `./mvnw verify` fails if a file is not formatted.
 
 Tests: `./mvnw test` (H2). Against PostgreSQL:
-`./mvnw test -Dtest.pg.app=jdbc:postgresql://localhost:5432/gym_app -Dtest.pg.legacy=jdbc:postgresql://localhost:5432/gym_legacy`
-(two empty databases).
+`./mvnw test -Dtest.pg.app=jdbc:postgresql://localhost:5432/gym_app` (an empty database).

@@ -13,7 +13,7 @@ public class LoginController {
         return "login";
     }
 
-    /** Fly.io health check; deliberately does not touch the database. */
+    /** Render health check; deliberately does not touch the database. */
     @GetMapping("/health")
     @ResponseBody
     public ResponseEntity<String> health() {

@@ -155,10 +155,6 @@ public class WorkoutService {
         return out;
     }
 
-    public int exerciseCount() {
-        return (int) exercises.count();
-    }
-
     private static List<SetEntry> records(List<SetEntryEntity> list) {
         return list.stream().map(SetEntryEntity::toRecord).toList();
     }

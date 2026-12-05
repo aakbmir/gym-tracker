@@ -18,7 +18,7 @@ import org.springframework.util.StringUtils;
 /**
  * Single-user login. Set GYMTRACKER_PASSWORD (and optionally GYMTRACKER_USERNAME) to switch it on.
  * Without a password the app stays open, which is what you want on your own computer. On Render (RENDER is set)
- * or Fly.io (FLY_APP_NAME is set) the app refuses to start without a password, so it is never public by accident.
+ * the app refuses to start without a password, so it is never public by accident.
  */
 @Configuration
 public class SecurityConfig {
@@ -31,11 +31,10 @@ public class SecurityConfig {
             @Value("${gymtracker.username:}") String username,
             @Value("${gymtracker.password:}") String password,
             @Value("${gymtracker.remember-me-key:}") String rememberMeKey,
-            @Value("${FLY_APP_NAME:}") String flyApp,
             @Value("${RENDER:}") String render) {
         this.username = StringUtils.hasText(username) ? username.trim() : "me";
         this.password = password;
-        if (!loginEnabled() && (StringUtils.hasText(flyApp) || StringUtils.hasText(render))) {
+        if (!loginEnabled() && StringUtils.hasText(render)) {
             throw new IllegalStateException("Refusing to start on a public host without a login. "
                     + "Set the GYMTRACKER_PASSWORD environment variable.");
         }
