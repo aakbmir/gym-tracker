@@ -6,7 +6,7 @@
 - Starter content (exercise library incl. leg-day warm-ups/stretches, diet plan) is `src/main/resources/data.sql`, run at every start after Hibernate; each insert only runs on an empty table. There is no Java seeding.
 - No automatic body-part pairing: Track Workout selects only the parts the user taps (`?parts=chest,triceps`). Weekly schedule in `model/WeeklySchedule`; lean-bulk targets in `model/WeightGoals`.
 - The configured database holds the user's real data: when experimenting, use a throwaway PostgreSQL (e.g. Docker `postgres:16`) via `DB_URL`.
-- Sidebar lives in `templates/fragments/layout.html`; add new features there.
+- Sidebar lives in `templates/fragments/layout.html`; add new features there. Track Workout (`/track`) is not in the sidebar (user asked); it opens from Dashboard *Start workout*, Today and Add Workouts.
 - Deploy: Render (`render.yaml`, Docker). `config/SecurityConfig` enables a single-user login when `GYMTRACKER_PASSWORD` is set and refuses to start on Render (`RENDER`) without one. JS POSTs must send the CSRF token (`withCsrf` in app.js); forms using `th:action` get it automatically.
 - Diet calories come from `service/NutritionService` + `nutrition/foods.csv` (per 100 g; units piece/slice/scoop/tbsp/tsp/cup in grams; optional cooked variant). Forms send `manual=true` to skip the calculation. Editing a plan item without changing food/quantity keeps its stored numbers.
 - Diet Today ticks single foods: `DietService.foods(item)` splits a plan item's quantity into `PlanFood`s (shares scaled to the item's stored totals). `diet_log.component` = food index (null = whole item, legacy), `diet_log.quantity` = amount eaten.
