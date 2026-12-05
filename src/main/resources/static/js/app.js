@@ -1,5 +1,13 @@
 // Small progressive enhancements; every page works with plain forms too.
 (function () {
+  // Spring Security's CSRF token, present only when the login is switched on.
+  var csrfToken = document.querySelector('meta[name="_csrf"]');
+  var csrfParam = document.querySelector('meta[name="_csrf_param"]');
+  function withCsrf(body) {
+    if (csrfToken && csrfParam) body.append(csrfParam.content, csrfToken.content);
+    return body;
+  }
+
   // Show/hide inline edit rows.
   document.addEventListener('click', function (e) {
     var toggle = e.target.closest('[data-toggle]');
@@ -67,7 +75,7 @@
       var label = box.closest('.food');
       label.classList.toggle('taken', box.checked);
       var body = new URLSearchParams({ date: summary.dataset.date, itemId: box.value, taken: box.checked });
-      fetch('/diet/toggle', { method: 'POST', body: body })
+      fetch('/diet/toggle', { method: 'POST', body: withCsrf(body) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
           document.getElementById('kcal').textContent = d.consumedCalories;
@@ -91,7 +99,7 @@
       var label = box.closest('.food');
       label.classList.toggle('taken', box.checked);
       var body = new URLSearchParams({ date: legday.dataset.date, itemId: box.value, done: box.checked });
-      fetch('/legday/toggle', { method: 'POST', body: body })
+      fetch('/legday/toggle', { method: 'POST', body: withCsrf(body) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
           document.getElementById('ld-done').textContent = d.done;

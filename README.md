@@ -43,6 +43,26 @@ included. Tables that already hold data are never overwritten.
 | `weigh_in` | One body-weight reading per week |
 | `mobility_item` / `mobility_log` | Leg-day warm-up/stretch routines and daily ticks |
 
+## Deploy to Fly.io
+
+The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres (via `DATABASE_URL`) and **requires a login**: it refuses to start without `GYMTRACKER_PASSWORD`.
+
+1. Install flyctl (`brew install flyctl`, or `curl -L https://fly.io/install.sh | sh`; on Windows `pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"`) and run `fly auth login`.
+2. In the repo folder: `fly launch --no-deploy`. Keep the existing `fly.toml`. Pick a unique app name and the region nearest you. Say **no** to any database it offers.
+3. Create the database and attach it (this sets the `DATABASE_URL` secret):
+   ```
+   fly mpg create            # choose the same region and the smallest plan; see fly mpg create --help
+   fly mpg list              # copy the cluster ID
+   fly mpg attach <cluster-id> -a <your-app-name>
+   ```
+4. Set your login: `fly secrets set GYMTRACKER_USERNAME=<name> GYMTRACKER_PASSWORD=<long password>`
+5. `fly deploy`, then `fly open`.
+
+Logs: `fly logs`. The machine stops when idle and starts on the next visit; the first load after a pause takes a few seconds.
+On a fresh database the app seeds your exercise library, diet plan and checklists. Data you entered locally in H2 is not copied automatically; use **Download backup** first to keep a copy.
+
+Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a password the app stays open, which is fine on your own computer.
+
 ## Features
 
 | Sidebar item | What it does |

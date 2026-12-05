@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body class="login-page">
+<main class="login-card">
+    <div class="brand"><span class="logo">GT</span><span>Gym Tracker</span></div>
+    <h1>Sign in</h1>
+    <p>Your training, diet and weight log.</p>
+    <div th:if="${param.error}" class="login-msg err">Wrong username or password.</div>
+    <div th:if="${param.logout}" class="login-msg">You are signed out.</div>
+    <form method="post" th:action="@{/login}">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <label class="remember"><input type="checkbox" name="remember-me" checked> Keep me signed in for 30 days</label>
+        <button type="submit" class="btn primary">Sign in</button>
+    </form>
+</main>
+</body>
+</html>

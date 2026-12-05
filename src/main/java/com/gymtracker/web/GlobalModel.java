@@ -19,6 +19,10 @@ import java.util.List;
 @ControllerAdvice
 public class GlobalModel {
 
+    private final com.gymtracker.config.SecurityConfig security;
+
+    public GlobalModel(com.gymtracker.config.SecurityConfig security) { this.security = security; }
+
     @ModelAttribute("bodyParts")
     public List<BodyPart> bodyParts() { return BodyPart.all(); }
 
@@ -33,6 +37,9 @@ public class GlobalModel {
 
     @ModelAttribute("todayPlan")
     public WeeklySchedule.Day todayPlan() { return WeeklySchedule.of(LocalDate.now()); }
+
+    @ModelAttribute("loginEnabled")
+    public boolean loginEnabled() { return security.loginEnabled(); }
 
     @ModelAttribute("week")
     public List<WeeklySchedule.Day> week() { return WeeklySchedule.week(); }
