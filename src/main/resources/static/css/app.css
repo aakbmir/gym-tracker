@@ -425,3 +425,26 @@ code.light { background: #f3f4f6; }
 .manual-toggle input { width: 16px; height: 16px; }
 .manual-fields { display: flex; flex: 1 1 100%; gap: 10px; flex-wrap: wrap; }
 .manual-fields.hidden { display: none !important; }
+
+/* Diet Today: one row per food */
+.food-row { display: flex; align-items: center; gap: 2px; }
+.food-row > .food { flex: 1; min-width: 0; }
+.food-row > form { margin: 0; }
+.item-title { margin: 12px 8px 2px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.item-title:first-of-type { margin-top: 0; }
+.edit-btn { font-size: 16px; color: #9ca3af; }
+.edit-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.food .changed { color: #b45309; font-weight: 500; }
+.food.added { cursor: default; grid-template-columns: 22px 1fr auto; }
+.added-mark { width: 18px; height: 18px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.amount-form { margin: 2px 0 10px 40px; padding: 10px 12px; background: #f9fafb; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
+.amount-form > label { font-size: 12.5px; }
+.amount-line { display: flex; gap: 6px; }
+.amount-line input { flex: 1; min-width: 0; }
+.amount-form .estimate:empty { display: none; }
+.add-food-btn { display: block; width: 100%; margin-top: 10px; padding: 9px; border: 1.5px dashed var(--line); border-radius: 10px; background: none;
+  color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.add-food-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.add-food-form { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafbff; }
+.add-food-form .estimate:empty { display: none; }
+@media (max-width: 720px) { .amount-form { margin-left: 0; } }

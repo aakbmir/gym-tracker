@@ -152,13 +152,67 @@ class GymTrackerApplicationTests {
         LocalDate day = LocalDate.of(2026, 2, 3);
         mvc.perform(post("/diet/extra").param("date", day.toString()).param("meal", "Snack").param("food", "Eggs").param("quantity", "2"))
                 .andExpect(flash().attribute("flash", containsString("143 kcal")));
-        assertThat(diet.day(day).extras()).anyMatch(e -> e.food().equals("Eggs (2)") && e.calories() == 143);
+        assertThat(diet.day(day).extras()).anyMatch(e -> e.food().equals("Eggs") && e.quantity().equals("2") && e.calories() == 143);
 
         // Put the shared plan back the way the other tests expect it.
         diet.plan().stream().filter(i -> i.food().equals("Mystery bar") || i.food().equals("Greek yogurt & honey"))
                 .forEach(i -> diet.deleteItem(i.id()));
         diet.updateItem(banana.id(), new com.gymtracker.model.DietItemForm(banana.meal(), banana.food(), banana.quantity(),
                 banana.calories(), banana.protein(), banana.carbs(), banana.fat(), true));
+    }
+
+    @Test
+    void dietTodayTicksEachFoodAndAmountsCanChange() throws Exception {
+        LocalDate day = LocalDate.of(2026, 4, 7);
+        var breakfast = diet.plan().get(1);                           // eggs, olive oil, spinach, oats, maple syrup, whey
+        var foods = diet.foods(breakfast);
+        assertThat(foods).hasSize(6);
+        assertThat(foods.stream().mapToInt(f -> f.calories()).sum()).isEqualTo(breakfast.calories());
+        assertThat(foods.get(0).quantity()).isEqualTo("3 eggs (150 g)");
+
+        // The page lists every food separately.
+        mvc.perform(get("/diet").param("date", day.toString()))
+                .andExpect(content().string(containsString("3 eggs (150 g)")))
+                .andExpect(content().string(containsString("Whey 1 scoop")))
+                .andExpect(content().string(containsString("+ Add food to this meal")));
+
+        // Tick only the eggs and the oats.
+        int eggs = foods.get(0).calories(), oats = foods.get(3).calories();
+        mvc.perform(post("/diet/toggle").param("date", day.toString()).param("itemId", "" + breakfast.id())
+                .param("component", "0").param("taken", "true")).andExpect(jsonPath("$.consumedCalories").value(eggs));
+        mvc.perform(post("/diet/toggle").param("date", day.toString()).param("itemId", "" + breakfast.id())
+                .param("component", "3").param("taken", "true")).andExpect(jsonPath("$.consumedCalories").value(eggs + oats));
+
+        // Only 2 eggs today: recalculated, the plan is untouched.
+        mvc.perform(post("/diet/food").param("date", day.toString()).param("itemId", "" + breakfast.id())
+                .param("component", "0").param("quantity", "2 eggs"))
+                .andExpect(flash().attribute("flash", containsString("Changed to 2 eggs")));
+        var d = diet.day(day);
+        assertThat(d.logged(foods.get(0)).calories()).isEqualTo(143);
+        assertThat(d.isChanged(foods.get(0))).isTrue();
+        assertThat(d.consumedCalories()).isEqualTo(143 + oats);
+        assertThat(diet.plan().get(1).calories()).isEqualTo(breakfast.calories());
+        mvc.perform(get("/diet").param("date", day.toString()))
+                .andExpect(content().string(containsString("Changed today · planned 3 eggs (150 g)")));
+
+        // Nonsense amount is refused; blank goes back to the plan.
+        mvc.perform(post("/diet/food").param("date", day.toString()).param("itemId", "" + breakfast.id())
+                .param("component", "0").param("quantity", "lots")).andExpect(flash().attribute("flash", containsString("Couldn't work out")));
+        mvc.perform(post("/diet/food").param("date", day.toString()).param("itemId", "" + breakfast.id())
+                .param("component", "0").param("quantity", ""));
+        assertThat(diet.day(day).consumedCalories()).isEqualTo(eggs + oats);
+
+        // Something extra in that meal shows in the meal.
+        mvc.perform(post("/diet/extra").param("date", day.toString()).param("meal", breakfast.meal())
+                .param("food", "Greek yogurt").param("quantity", "100 g"));
+        assertThat(diet.day(day).extrasFor(breakfast.meal())).singleElement().satisfies(e -> assertThat(e.calories()).isEqualTo(73));
+
+        // Ticks saved the old way (whole item) still count, and can be split into foods.
+        LocalDate old = LocalDate.of(2026, 4, 8);
+        diet.insertLog(old, breakfast.id(), breakfast.meal(), breakfast.food(), breakfast.calories(), 1, 1, 1);
+        assertThat(diet.day(old).isTaken(foods.get(5))).isTrue();
+        diet.setFoodTaken(old, breakfast.id(), 5, false);              // untick the whey only
+        assertThat(diet.day(old).consumedCalories()).isEqualTo(breakfast.calories() - foods.get(5).calories());
     }
 
     @Test

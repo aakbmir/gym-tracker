@@ -75,6 +75,7 @@
       var label = box.closest('.food');
       label.classList.toggle('taken', box.checked);
       var body = new URLSearchParams({ date: summary.dataset.date, itemId: box.value, taken: box.checked });
+      if (box.dataset.component !== undefined) body.append('component', box.dataset.component);
       fetch('/diet/toggle', { method: 'POST', body: withCsrf(body) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
@@ -179,11 +180,12 @@
     var food = form.querySelector('[name=food]'), qty = form.querySelector('[name=quantity]');
     var out = form.querySelector('[data-estimate]'), toggle = form.querySelector('[data-manual-toggle]');
     var manual = form.querySelector('.manual-fields');
-    var timer, seq = 0, last = null;
+    var timer, seq = 0, last = null, started = false;
+    var isManual = function () { return toggle && toggle.checked; };
     var esc = function (t) { var d = document.createElement('span'); d.textContent = t; return d.innerHTML; };
     var render = function (d) {
       last = d;
-      if (toggle.checked) { out.innerHTML = '<span class="muted">Using the numbers you enter below.</span>'; return; }
+      if (isManual()) { out.innerHTML = '<span class="muted">Using the numbers you enter below.</span>'; return; }
       if (!d || (!d.lines.length && !d.unknown.length)) {
         out.innerHTML = '<span class="muted">Type a food and amount — calories are worked out for you.</span>'; return;
       }
@@ -211,7 +213,9 @@
     };
     food.addEventListener('input', update);
     qty.addEventListener('input', update);
-    toggle.addEventListener('change', function () {
+    // Hidden forms (✎ amount, + Add food) only calculate once they are opened.
+    form.addEventListener('focusin', function () { if (!started) { started = true; if (food.value || qty.value) update(); } });
+    if (toggle) toggle.addEventListener('change', function () {
       manual.classList.toggle('hidden', !toggle.checked);
       if (toggle.checked && last && last.complete) {
         manual.querySelector('[name=calories]').value = last.calories;
@@ -222,12 +226,24 @@
       render(last);
     });
     form.addEventListener('submit', function (e) {
-      if (!toggle.checked && last && !last.complete && (food.value || qty.value)) {
+      if (!isManual() && last && !last.complete && (food.value || qty.value)) {
         e.preventDefault();
         out.classList.add('shake');
         setTimeout(function () { out.classList.remove('shake'); }, 400);
       }
     });
-    if (food.value || qty.value) update();
+    if (!form.closest('.hidden') && !form.classList.contains('hidden') && (food.value || qty.value)) { started = true; update(); }
+  });
+
+  // Opening a ✎ / + Add food form puts the cursor in it.
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('.edit-btn, .add-food-btn');
+    if (!t) return;
+    var f = document.getElementById(t.dataset.toggle);
+    if (f && !f.classList.contains('hidden')) {
+      var input = f.querySelector('input[name=quantity]:not([type=hidden])');
+      if (t.classList.contains('add-food-btn')) input = f.querySelector('input[name=food]');
+      if (input) { input.focus(); if (input.select) input.select(); }
+    }
   });
 })();

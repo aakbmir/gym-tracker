@@ -66,6 +66,7 @@ public class DietController {
         LocalDate day = date == null ? LocalDate.now() : date;
         model.addAttribute("date", day);
         model.addAttribute("meals", service.planByMeal());
+        model.addAttribute("foods", service.foodsByItem());
         model.addAttribute("dietDay", service.day(day));
         return "diet/today";
     }
@@ -74,14 +75,30 @@ public class DietController {
     @PostMapping("/toggle")
     @ResponseBody
     public Map<String, Object> toggle(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                      @RequestParam int itemId, @RequestParam boolean taken) {
-        DietDay d = service.setTaken(date, itemId, taken);
+                                      @RequestParam int itemId, @RequestParam(required = false) Integer component,
+                                      @RequestParam boolean taken) {
+        DietDay d = service.setFoodTaken(date, itemId, component, taken);
         return Map.of("consumedCalories", d.consumedCalories(),
                 "consumedProtein", Math.round(d.consumedProtein()),
                 "consumedCarbs", Math.round(d.consumedCarbs()),
                 "consumedFat", Math.round(d.consumedFat()),
                 "plannedCalories", d.plannedCalories(),
                 "percent", d.percent());
+    }
+
+    /** Diet Today: eat a different amount of a plan food than planned (the plan itself stays as it is). */
+    @PostMapping("/food")
+    public String changeFood(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                             @RequestParam int itemId, @RequestParam int component,
+                             @RequestParam(required = false) String quantity, RedirectAttributes ra) {
+        try {
+            service.changeFood(date, itemId, component, quantity);
+            ra.addFlashAttribute("flash", quantity == null || quantity.isBlank()
+                    ? "Back to the planned amount." : "Changed to " + quantity.trim() + " for this day.");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("flash", e.getMessage());
+        }
+        return "redirect:/diet?date=" + date;
     }
 
     @PostMapping("/extra")
@@ -97,7 +114,7 @@ public class DietController {
         if (form == null) return "redirect:/diet?date=" + date;
         String label = quantity == null || quantity.isBlank() ? food.trim() : food.trim() + " (" + quantity.trim() + ")";
         int kcal = form.calories() == null ? 0 : form.calories();
-        service.addExtra(date, meal, label, kcal, nz(form.protein()), nz(form.carbs()), nz(form.fat()));
+        service.addExtra(date, meal, food, quantity, kcal, nz(form.protein()), nz(form.carbs()), nz(form.fat()));
         ra.addFlashAttribute("flash", "Added " + label + " — " + kcal + " kcal.");
         return "redirect:/diet?date=" + date;
     }
