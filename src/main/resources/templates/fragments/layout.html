@@ -88,7 +88,6 @@
         })();
     </script>
     <div class="sidebar-foot">
-        <a th:href="@{/export}" class="backup-link">⤓ Download backup (.xlsx)</a>
         <form th:if="${loginEnabled}" method="post" th:action="@{/logout}" class="logout-form">
             <button type="submit" class="backup-link link-button">Sign out</button>
         </form>

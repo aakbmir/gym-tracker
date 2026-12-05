@@ -1,4 +1,4 @@
-package com.gymtracker.web;
+package com.gymtracker.shared;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;

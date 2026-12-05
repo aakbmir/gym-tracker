@@ -1,9 +1,6 @@
 # Gym Tracker
 
-A personal workout and diet tracker. Spring Boot + Thymeleaf web app backed by a SQL database:
-**PostgreSQL** when hosted, or an **embedded H2 database** in `data/` when you run it on your own
-computer (nothing to install). The sidebar's **Download backup (.xlsx)** exports everything to one
-Excel workbook.
+A personal workout and diet tracker: a Spring Boot + Thymeleaf web app backed by **PostgreSQL**.
 
 ## Run it
 
@@ -24,10 +21,14 @@ To build a standalone jar for hosting: `./mvnw package` → `target/gym-tracker-
 
 ## Database
 
-| Where | Configuration |
+PostgreSQL only. These are required (the app does not start without them; a missing `DB_URL` shows as
+"URL must start with 'jdbc'"):
+
+| Setting | Value |
 |---|---|
-| Your computer (default) | Embedded H2 database file `data/gymtracker.mv.db`. Nothing to set up. Not committed to git. |
-| PostgreSQL | Set `DB_URL=jdbc:postgresql://host:5432/dbname?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, and optionally `DB_SCHEMA` (default `gym`). |
+| `DB_URL` | `jdbc:postgresql://host:5432/dbname?sslmode=require` |
+| `DB_USERNAME`, `DB_PASSWORD` | the database user |
+| `DB_SCHEMA` | optional, default `gym` |
 
 Set these as environment variables (Render) or, on your computer, in `config/application.properties`
 (copy `config/application.properties.example`; the file is git-ignored, so the password stays off GitHub).
@@ -90,14 +91,14 @@ The code uses Lombok. In IntelliJ the Lombok plugin is bundled; if it asks, allo
 
 ```
 src/main/java/com/gymtracker/
-  entity/       JPA entities (Lombok @Getter/@Setter/@Builder), one per table
-  repository/   Spring Data JPA repositories
-  model/        Records the pages use: BodyPart, Exercise, SetEntry, WorkoutSession, Diet*, ...
+  controller/   Spring MVC controllers, one per page area
+  shared/       Used across the app: GlobalModel (sidebar data, error pages), Fmt (template helpers), NotFoundException
+  model/        Records and enums the pages use: BodyPart, Exercise, SetEntry, WorkoutSession, Diet*, forms, ...
   service/      WorkoutService, WorkoutPlanService, DietService, WeightService, NutritionService
   config/       SecurityConfig (login)
-  storage/      ExcelStore — writes the Download backup .xlsx
+  entity/       JPA entities (Lombok @Getter/@Setter/@Builder), one per table
+  repository/   Spring Data JPA repositories
 src/main/resources/data.sql      starter exercise library and diet plan
-  web/          Controllers + Fmt (template helpers)
 src/main/resources/templates/   Thymeleaf pages (fragments/layout.html holds the sidebar)
 src/main/resources/static/      app.css, app.js
 ```
@@ -105,5 +106,4 @@ src/main/resources/static/      app.css, app.js
 Formatting: the code is formatted by [Spotless](https://github.com/diffplug/spotless) (Palantir Java Format).
 Run `./mvnw spotless:apply` before committing; `./mvnw verify` fails if a file is not formatted.
 
-Tests: `./mvnw test` (H2). Against PostgreSQL:
-`./mvnw test -Dtest.pg.app=jdbc:postgresql://localhost:5432/gym_app` (an empty database).
+Tests: `./mvnw test` runs the unit tests (nutrition calculation, weight trend); they need no database.

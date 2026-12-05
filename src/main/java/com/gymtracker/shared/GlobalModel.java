@@ -1,7 +1,6 @@
-package com.gymtracker.web;
+package com.gymtracker.shared;
 
 import com.gymtracker.model.BodyPart;
-import com.gymtracker.model.NotFoundException;
 import com.gymtracker.model.WeeklySchedule;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;

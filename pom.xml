@@ -15,7 +15,7 @@
     <artifactId>gym-tracker</artifactId>
     <version>0.1.0</version>
     <name>Gym Tracker</name>
-    <description>Personal workout and diet tracker (PostgreSQL or embedded H2)</description>
+    <description>Personal workout and diet tracker (PostgreSQL)</description>
 
     <properties>
         <java.version>21</java.version>
@@ -23,7 +23,6 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <poi.version>5.3.0</poi.version>
         <spotless.version>2.44.3</spotless.version>
     </properties>
 
@@ -50,19 +49,9 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi-ooxml</artifactId>
-            <version>${poi.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

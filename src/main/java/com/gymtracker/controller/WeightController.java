@@ -1,4 +1,4 @@
-package com.gymtracker.web;
+package com.gymtracker.controller;
 
 import com.gymtracker.model.WeightGoals;
 import com.gymtracker.model.WeightReport;

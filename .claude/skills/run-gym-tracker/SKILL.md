@@ -8,4 +8,4 @@ description: Start the Gym Tracker web app (Spring Boot) and open it. Use when t
 3. Tell the user to open http://localhost:8080 (if running in a cloud session, take screenshots with Playwright and show them instead).
 4. To stop: `pkill -f spring-boot:run`.
 
-The app stores data in the embedded database `data/gymtracker.mv.db` — that is the user's real data. For experiments, start a throwaway copy with `DB_URL="jdbc:h2:mem:try;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1" PORT=8081 ./run.sh`.
+The app needs PostgreSQL: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` from `config/application.properties` or the environment; that database holds the user's real data. For experiments, point `DB_URL` at a throwaway PostgreSQL (e.g. `docker run -d -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres:16`) and use `PORT=8081`.

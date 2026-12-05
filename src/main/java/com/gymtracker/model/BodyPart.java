@@ -1,5 +1,6 @@
 package com.gymtracker.model;
 
+import com.gymtracker.shared.NotFoundException;
 import java.util.Arrays;
 import java.util.List;
 

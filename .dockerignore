@@ -1,5 +1,4 @@
 target/
-data/
 .git/
 .claude/
 *.md

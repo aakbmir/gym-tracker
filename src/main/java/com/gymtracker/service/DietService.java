@@ -5,6 +5,7 @@ import com.gymtracker.entity.DietLogEntity;
 import com.gymtracker.model.*;
 import com.gymtracker.repository.DietItemRepository;
 import com.gymtracker.repository.DietLogRepository;
+import com.gymtracker.shared.NotFoundException;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;

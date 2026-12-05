@@ -1,4 +1,4 @@
-package com.gymtracker.model;
+package com.gymtracker.shared;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;

@@ -4,6 +4,7 @@ import com.gymtracker.entity.WorkoutPlanEntity;
 import com.gymtracker.model.*;
 import com.gymtracker.repository.ExerciseRepository;
 import com.gymtracker.repository.WorkoutPlanRepository;
+import com.gymtracker.shared.NotFoundException;
 import java.time.LocalDate;
 import java.util.*;
 import lombok.RequiredArgsConstructor;

@@ -1,7 +1,6 @@
 # Copy this file to config/application.properties (same folder) and fill in your values.
 # The app reads it automatically when started from the project folder (IntelliJ, ./run.sh, java -jar).
 # config/application.properties is git-ignored: your password never goes to GitHub.
-# Leave DB_URL out (or commented) to use the local H2 file data/gymtracker.mv.db.
 
 DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require
 DB_USERNAME=<user>

@@ -1,16 +1,10 @@
 target/
 *.tmp
-~$*.xlsx
 .idea/
 *.iml
 .vscode/
 .DS_Store
 app.log
-
-# Local embedded database (your data when running locally; use "Download backup" to keep a copy)
-data/*.mv.db
-data/*.trace.db
-data/*.lock.db
 
 # Your own settings (database password etc.); see config/application.properties.example
 config/application.properties

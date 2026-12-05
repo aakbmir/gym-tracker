@@ -1,4 +1,4 @@
-package com.gymtracker.web;
+package com.gymtracker.controller;
 
 import com.gymtracker.model.DietDay;
 import com.gymtracker.model.DietDayTotal;

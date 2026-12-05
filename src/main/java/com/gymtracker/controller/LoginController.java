@@ -1,4 +1,4 @@
-package com.gymtracker.web;
+package com.gymtracker.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;

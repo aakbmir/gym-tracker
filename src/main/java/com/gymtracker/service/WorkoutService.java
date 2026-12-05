@@ -5,6 +5,7 @@ import com.gymtracker.entity.SetEntryEntity;
 import com.gymtracker.model.*;
 import com.gymtracker.repository.ExerciseRepository;
 import com.gymtracker.repository.SetEntryRepository;
+import com.gymtracker.shared.NotFoundException;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
