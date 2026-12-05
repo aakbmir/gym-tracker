@@ -58,6 +58,29 @@ The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app 
 Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
 On a fresh database the app seeds your exercise library, diet plan and checklists. Data entered locally in H2 is not copied; use **Download backup** to keep a copy.
 
+## Move your local data to another database
+
+Everything you saved on localhost is in `data/gymtracker.mv.db`. To copy it into another PostgreSQL database
+(for example the one the Render app uses), start the app **once on your computer** pointed at the new database,
+with `GYMTRACKER_COPY_FROM` naming the local file. It brings the file up to date, copies every table with its ids,
+then carries on running against the new database. The copy refuses to run if the target already holds gym-tracker
+data (`GYMTRACKER_COPY_REPLACE=true` deletes that data first).
+
+Sharing a database with another app: put the gym tracker in its own schema (`?currentSchema=gym` in the URL plus
+`SPRING_FLYWAY_SCHEMAS=gym`) so neither app touches the other's tables or migration history.
+
+```bash
+./mvnw -DskipTests package
+SPRING_DATASOURCE_URL='jdbc:postgresql://<host>/<database>?currentSchema=gym&sslmode=require' \
+SPRING_DATASOURCE_USERNAME='<user>' SPRING_DATASOURCE_PASSWORD='<password>' SPRING_FLYWAY_SCHEMAS=gym \
+GYMTRACKER_COPY_FROM='jdbc:h2:file:./data/gymtracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH' \
+java -jar target/gym-tracker-0.1.0.jar
+```
+
+Look for `Data copy finished` in the log, check the pages, stop it, and never set `GYMTRACKER_COPY_FROM` on Render.
+Then give Render the same `SPRING_DATASOURCE_*` and `SPRING_FLYWAY_SCHEMAS` values and remove `DATABASE_URL`.
+The local file is left as it was (apart from schema updates), so you still have it as a backup.
+
 ## Deploy to Fly.io (alternative)
 
 The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres (via `DATABASE_URL`) and login rules are the same as on Render.
