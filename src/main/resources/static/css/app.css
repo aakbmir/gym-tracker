@@ -329,3 +329,40 @@ code.light { background: #f3f4f6; }
   .legend-row { margin-bottom: 8px; }
   .card-head { flex-wrap: wrap; }
 }
+
+/* Track Workout: choosing exercises */
+.exercise-card.selectable { position: relative; cursor: pointer; display: block; padding-right: 46px; transition: border-color .15s, background .15s, box-shadow .15s; }
+.exercise-card.selectable .choose-check { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; accent-color: var(--c); cursor: pointer; }
+.exercise-card.selectable.chosen { background: color-mix(in srgb, var(--c) 7%, white); border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+.history-link { display: inline-block; margin-top: 8px; font-size: 12.5px; }
+.start-bar { position: sticky; bottom: 16px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: var(--side); color: #fff; padding: 12px 14px 12px 20px; border-radius: var(--radius); box-shadow: 0 10px 30px rgba(15,23,42,.25); margin-top: 8px; }
+.start-bar b { font-size: 18px; }
+.continue-card { display: flex; justify-content: space-between; align-items: center; gap: 20px; border-left: 4px solid var(--ok); }
+.continue-card > div { flex: 1; }
+.continue-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+
+/* Today's Workout */
+.plan-list { display: flex; flex-direction: column; gap: 10px; }
+.plan-row { display: flex; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 12px; transition: background .15s; }
+.plan-row.taken { background: #f0fdf4; border-color: #bbf7d0; border-left-color: var(--ok); }
+.plan-row.taken .plan-name { text-decoration: line-through; text-decoration-color: rgba(22,163,74,.5); }
+.plan-check { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; cursor: pointer; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.plan-check input { width: 26px; height: 26px; accent-color: var(--ok); cursor: pointer; }
+.plan-row.taken .plan-state { color: var(--ok); }
+.plan-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.plan-name { font-size: 16px; }
+.plan-actions { display: flex; align-items: center; gap: 4px; }
+.plan-actions form { margin: 0; }
+.all-done { display: none; margin: 10px 0 0; font-weight: 600; color: var(--ok); }
+.all-done.show { display: block; }
+.clear-form { text-align: center; margin-top: 8px; }
+.card.empty { text-align: center; padding: 36px 24px; }
+.card.empty .btn { margin-top: 8px; }
+@media (max-width: 720px) {
+  .plan-row { flex-wrap: wrap; gap: 10px; }
+  .plan-main { flex-basis: calc(100% - 90px); }
+  .plan-actions { width: 100%; justify-content: flex-end; }
+  .start-bar { bottom: 8px; }
+}
+.back-today { margin-left: 14px; color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 13px; }

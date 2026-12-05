@@ -35,21 +35,37 @@
             </p>
         </section>
 
-        <th:block th:if="${split != null}">
+        <a th:if="${planTotal > 0}" th:href="@{/today}" class="card continue-card">
+            <div>
+                <p class="eyebrow">Today's workout in progress</p>
+                <b th:text="${planDone} + ' of ' + ${planTotal} + ' exercises done'">2 of 6 exercises done</b>
+                <div class="progress"><span th:style="'width:' + ${planDone * 100 / planTotal} + '%'"></span></div>
+            </div>
+            <span class="btn primary">Continue →</span>
+        </a>
+
+        <form th:if="${split != null}" method="post" th:action="@{/today}" id="choose-form">
+            <input type="hidden" name="date" th:value="${today}">
+            <input type="hidden" name="parts" th:each="p : ${split.parts}" th:value="${p.slug}">
             <section class="card" th:each="e : ${exercisesByPart}" th:style="'--c:' + ${e.key.color}">
                 <div class="card-head">
                     <h2 class="with-badge"><span class="part-badge" th:text="${e.key.initials}"></span>
-                        <span th:text="'2 · ' + ${e.key.displayName} + ' exercises'">Chest exercises</span></h2>
-                    <a class="link" th:href="@{/workouts/{s}(s=${e.key.slug})}">Manage list →</a>
+                        <span th:text="'2 · Pick your ' + ${e.key.displayName} + ' exercises'">Pick your chest exercises</span></h2>
+                    <div class="btn-group">
+                        <button type="button" class="link link-button" th:attr="data-select-all=${e.key.slug}">Select all</button>
+                        <a class="link" th:href="@{/workouts/{s}(s=${e.key.slug})}">Manage list →</a>
+                    </div>
                 </div>
                 <p class="muted" th:if="${e.value.isEmpty()}">No exercises yet — add some under Add Workouts.</p>
                 <div class="exercise-grid">
-                    <a th:each="ex : ${e.value}" class="exercise-card"
-                       th:href="@{/track/{p}/{id}(p=${e.key.slug},id=${ex.id})}"
-                       th:with="last=${lastByPart.get(e.key).get(ex.id)}">
+                    <label th:each="ex : ${e.value}" class="exercise-card selectable"
+                           th:classappend="${plannedIds.contains(ex.id)} ? 'chosen'"
+                           th:with="last=${lastByPart.get(e.key).get(ex.id)}">
+                        <input type="checkbox" class="choose-check" name="exerciseIds" th:value="${ex.id}"
+                               th:attr="data-part=${e.key.slug}" th:checked="${plannedIds.contains(ex.id)}">
                         <div class="exercise-top">
                             <h3 th:text="${ex.name}">Bench press</h3>
-                            <span class="badge done" th:if="${last != null and last.date() == today}">Done today</span>
+                            <span class="badge done" th:if="${last != null and last.date() == today}">Logged today</span>
                         </div>
                         <p class="muted small" th:text="${ex.equipment} + ' · target ' + ${ex.targetSets} + ' × ' + ${ex.targetReps}"></p>
                         <div class="last" th:if="${last != null}">
@@ -57,10 +73,15 @@
                             <span th:text="${@fmt.shortDate(last.date())} + ' · ' + ${last.sets().size()} + ' sets · top ' + ${@fmt.num(last.topWeight())} + ' kg × ' + ${last.repsAtTopWeight()}"></span>
                         </div>
                         <div class="last muted" th:if="${last == null}"><span class="label">Last</span> Not done yet</div>
-                    </a>
+                        <a class="small link history-link" th:href="@{/track/{p}/{id}(p=${e.key.slug},id=${ex.id})}">History &amp; log →</a>
+                    </label>
                 </div>
             </section>
-        </th:block>
+            <div class="start-bar">
+                <span><b id="chosen-count">0</b> exercises selected</span>
+                <button type="submit" class="btn primary" id="start-btn">Start workout →</button>
+            </div>
+        </form>
     </main>
 </div>
 <script th:src="@{/js/app.js}"></script>

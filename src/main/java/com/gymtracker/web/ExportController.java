@@ -39,6 +39,10 @@ public class ExportController {
                         select s.workout_date, e.body_part, e.id, e.name, s.set_number, s.reps, s.weight, s.notes
                         from set_entry s join exercise e on e.id = s.exercise_id
                         order by s.workout_date, e.body_part, e.position, s.set_number"""),
+                sheet("Workout Plans", List.of("Date", "Body Part", "Exercise ID", "Exercise", "Done"),
+                        """
+                        select p.plan_date, e.body_part, e.id, e.name, case when p.completed then 'yes' else 'no' end
+                        from workout_plan p join exercise e on e.id = p.exercise_id order by p.plan_date, p.position"""),
                 sheet("Diet Plan", List.of("ID", "Meal", "Food", "Quantity", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"),
                         "select id, meal, food, quantity, calories, protein, carbs, fat from diet_item order by position, id"),
                 sheet("Diet Log", List.of("Date", "Plan Item ID", "Meal", "Food", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"),

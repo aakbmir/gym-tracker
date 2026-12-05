@@ -81,6 +81,7 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 ## Features
 
+- **Today's Workout**: in Track Workout tick the exercises you'll do (chest picks show triceps too), press *Start workout*, then work through only those — tick each one done (logging sets ticks it automatically) and watch the progress bar.
 | Sidebar item | What it does |
 |---|---|
 | **Dashboard** | Today's session from the weekly schedule (Mon Chest+Triceps, Tue Legs A, Wed Back+Biceps, Thu Shoulders, Fri Legs B), days trained this week, today's calories/protein, today's logged exercises, last time each split was trained. |

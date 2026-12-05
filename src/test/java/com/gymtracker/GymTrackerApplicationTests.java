@@ -41,6 +41,7 @@ class GymTrackerApplicationTests {
     @Autowired MockMvc mvc;
     @Autowired WorkoutService workouts;
     @Autowired DietService diet;
+    @Autowired com.gymtracker.service.WorkoutPlanService plans;
 
     @Test
     void emptyDatabaseIsSeededWithTheLeanBulkContent() {
@@ -54,7 +55,7 @@ class GymTrackerApplicationTests {
                 .andExpect(header().string("Content-Disposition", containsString("gym-tracker-backup-")))
                 .andReturn().getResponse().getContentAsByteArray();
         try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsx))) {
-            assertThat(wb.getNumberOfSheets()).isEqualTo(7);
+            assertThat(wb.getNumberOfSheets()).isEqualTo(8);
             assertThat(wb.getSheet("Exercises").getLastRowNum()).isGreaterThan(80);
             assertThat(wb.getSheet("Diet Plan").getRow(1).getCell(2).getStringCellValue()).isEqualTo("Banana + creatine water");
         }
@@ -65,12 +66,57 @@ class GymTrackerApplicationTests {
         String today = LocalDate.now().toString();
         for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
                 "/track?part=biceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
-                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday"}) {
+                "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday", "/today", "/today?date=2026-01-01"}) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
         int chestId = workouts.exercises(BodyPart.CHEST).get(0).id();
         mvc.perform(get("/track/legs/" + chestId)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void choosingExercisesBuildsTodaysWorkoutWithDoneTicks() throws Exception {
+        LocalDate day = LocalDate.of(2026, 3, 2);
+        var chest = workouts.exercises(BodyPart.CHEST);
+        var triceps = workouts.exercises(BodyPart.TRICEPS);
+        int bench = chest.get(0).id(), fly = chest.get(1).id(), pushdown = triceps.get(0).id();
+
+        mvc.perform(post("/today").param("date", day.toString()).param("parts", "chest", "triceps")
+                        .param("exerciseIds", String.valueOf(bench), String.valueOf(pushdown)))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/today?date=" + day));
+
+        // Only the picked exercises are listed.
+        mvc.perform(get("/today").param("date", day.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(chest.get(0).name())))
+                .andExpect(content().string(containsString(triceps.get(0).name())))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">" + chest.get(1).name() + "<"))))
+                .andExpect(content().string(containsString("exercises done")));
+
+        mvc.perform(post("/today/toggle").param("date", day.toString())
+                        .param("exerciseId", String.valueOf(pushdown)).param("completed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.done").value(1)).andExpect(jsonPath("$.total").value(2));
+
+        // Logging sets ticks the exercise automatically.
+        mvc.perform(post("/track/chest/" + bench).param("date", day.toString())
+                        .param("reps", "8").param("weight", "60"))
+                .andExpect(flash().attribute("flash", containsString("Marked done")));
+        assertThat(plans.progress(day)).containsExactly(2, 2);
+
+        // Re-choosing chest keeps ticks of kept exercises, drops unticked ones, leaves triceps alone.
+        mvc.perform(post("/today").param("date", day.toString()).param("parts", "chest")
+                .param("exerciseIds", String.valueOf(fly)));
+        assertThat(plans.plannedIds(day)).containsExactlyInAnyOrder(fly, pushdown);
+        assertThat(plans.progress(day)).containsExactly(1, 2);
+
+        mvc.perform(post("/today/remove").param("date", day.toString()).param("exerciseId", String.valueOf(fly)));
+        assertThat(plans.plannedIds(day)).containsExactly(pushdown);
+        mvc.perform(post("/today/toggle").param("date", day.toString())
+                        .param("exerciseId", String.valueOf(fly)).param("completed", "true"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/today/clear").param("date", day.toString()));
+        assertThat(plans.plannedIds(day)).isEmpty();
     }
 
     @Test

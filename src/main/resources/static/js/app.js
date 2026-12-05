@@ -112,4 +112,66 @@
         });
     });
   });
+  // Track Workout: tick the exercises you'll do today, then "Start workout".
+  var chooseForm = document.getElementById('choose-form');
+  if (chooseForm) {
+    var boxes = chooseForm.querySelectorAll('.choose-check');
+    var countEl = document.getElementById('chosen-count');
+    var startBtn = document.getElementById('start-btn');
+    var refresh = function () {
+      var n = 0;
+      boxes.forEach(function (b) {
+        b.closest('.exercise-card').classList.toggle('chosen', b.checked);
+        if (b.checked) n++;
+      });
+      countEl.textContent = n;
+      startBtn.textContent = n ? 'Start workout with ' + n + ' →' : 'Start workout →';
+    };
+    boxes.forEach(function (b) { b.addEventListener('change', refresh); });
+    chooseForm.querySelectorAll('[data-select-all]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mine = chooseForm.querySelectorAll('.choose-check[data-part="' + btn.dataset.selectAll + '"]');
+        var all = Array.prototype.every.call(mine, function (b) { return b.checked; });
+        mine.forEach(function (b) { b.checked = !all; });
+        btn.textContent = all ? 'Select all' : 'Select none';
+        refresh();
+      });
+    });
+    // Following the "History & log" link inside a card must not toggle its tick box.
+    chooseForm.querySelectorAll('.history-link').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    chooseForm.addEventListener('submit', function (e) {
+      var n = chooseForm.querySelectorAll('.choose-check:checked').length;
+      if (!n && !window.confirm('No exercises ticked. Remove these body parts from today\'s workout?')) e.preventDefault();
+    });
+    refresh();
+  }
+
+  // Today's Workout: done / not done ticks.
+  var tw = document.getElementById('today-workout');
+  document.querySelectorAll('.tw-check').forEach(function (box) {
+    box.addEventListener('change', function () {
+      var row = box.closest('.plan-row');
+      var state = row.querySelector('.plan-state');
+      var apply = function (on) {
+        row.classList.toggle('taken', on);
+        state.textContent = on ? 'Done' : 'Not done';
+      };
+      apply(box.checked);
+      var body = new URLSearchParams({ date: tw.dataset.date, exerciseId: box.value, completed: box.checked });
+      fetch('/today/toggle', { method: 'POST', body: withCsrf(body) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          document.getElementById('tw-done').textContent = d.done;
+          document.getElementById('tw-bar').style.width = (d.total ? Math.round(d.done * 100 / d.total) : 0) + '%';
+          document.getElementById('tw-all-done').classList.toggle('show', d.total > 0 && d.done === d.total);
+        })
+        .catch(function () {
+          box.checked = !box.checked;
+          apply(box.checked);
+          alert('Could not save — is the app still running?');
+        });
+    });
+  });
 })();

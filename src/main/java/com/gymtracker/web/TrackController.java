@@ -1,6 +1,7 @@
 package com.gymtracker.web;
 
 import com.gymtracker.model.*;
+import com.gymtracker.service.WorkoutPlanService;
 import com.gymtracker.service.WorkoutService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -20,13 +21,20 @@ import java.util.Map;
 public class TrackController {
 
     private final WorkoutService service;
+    private final WorkoutPlanService plans;
 
-    public TrackController(WorkoutService service) {
+    public TrackController(WorkoutService service, WorkoutPlanService plans) {
         this.service = service;
+        this.plans = plans;
     }
 
     @GetMapping
     public String index(@RequestParam(required = false) String part, Model model) {
+        LocalDate today = LocalDate.now();
+        int[] progress = plans.progress(today);
+        model.addAttribute("planDone", progress[0]);
+        model.addAttribute("planTotal", progress[1]);
+        model.addAttribute("plannedIds", plans.plannedIds(today));
         if (part != null && !part.isBlank()) {
             BodyPart bp = BodyPart.fromSlug(part);
             TrainingSplit split = bp.getSplit();
@@ -73,6 +81,7 @@ public class TrackController {
         model.addAttribute("onDay", onDay);
         model.addAttribute("previous", previous);
         model.addAttribute("rows", rows);
+        model.addAttribute("inPlan", plans.isPlanned(day, id));
         model.addAttribute("prefilledFromPrevious", onDay == null && previous != null);
         model.addAttribute("bestWeight", history.stream().mapToDouble(WorkoutSession::topWeight).max().orElse(0));
         model.addAttribute("bestVolume", history.stream().mapToDouble(WorkoutSession::totalVolume).max().orElse(0));
@@ -94,8 +103,10 @@ public class TrackController {
         }
         service.logSession(bp, id, date, sets, notes);
         long saved = sets.stream().filter(s -> s.reps() != null || s.weight() != null).count();
+        boolean ticked = saved > 0 && plans.markCompletedIfPlanned(date, id);
         ra.addFlashAttribute("flash", saved == 0 ? "Cleared the log for this day."
-                : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date + ".");
+                : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date + "."
+                  + (ticked ? " Marked done in today's workout." : ""));
         return "redirect:/track/" + bp.getSlug() + "/" + id + "?date=" + date;
     }
 

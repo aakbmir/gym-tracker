@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Today\'s Workout')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main" th:style="${plan.isEmpty()} ? '' : '--c:' + ${plan.keySet().iterator().next().color}">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <header class="page-head">
+            <div>
+                <p class="eyebrow" th:text="${@fmt.date(date)}">Tue, 8 Dec 2026</p>
+                <h1 th:text="${isToday} ? 'Today\'s Workout' : 'Workout'">Today's Workout</h1>
+                <p class="muted" th:unless="${plan.isEmpty()}">Your exercises for the day. Log your sets, or just tick each one when it's done.</p>
+            </div>
+            <div class="btn-group">
+                <a class="btn ghost" th:href="@{/today(date=${date.minusDays(1)})}">‹</a>
+                <input type="date" th:value="${date}" data-date-nav class="date-input">
+                <a class="btn ghost" th:href="@{/today(date=${date.plusDays(1)})}">›</a>
+            </div>
+        </header>
+
+        <th:block th:if="${plan.isEmpty()}">
+            <section class="card empty">
+                <h2 th:text="${isToday} ? 'No workout picked yet' : 'No workout planned for this day'">No workout picked yet</h2>
+                <p class="muted">Go to Track Workout, choose a body part and tick the exercises you're going to do.</p>
+                <a class="btn primary" th:href="@{/track}">Choose exercises →</a>
+            </section>
+            <th:block th:if="${isToday}"><section th:replace="~{fragments/layout :: todayPlan}"></section></th:block>
+        </th:block>
+
+        <th:block th:unless="${plan.isEmpty()}">
+            <section class="card summary" id="today-workout" th:data-date="${date}">
+                <div>
+                    <span class="stat-label">Progress</span>
+                    <div class="kcal-big"><b id="tw-done" th:text="${doneCount}">0</b><span th:text="'/ ' + ${totalCount} + ' exercises done'"></span></div>
+                    <div class="progress"><span id="tw-bar" th:style="'width:' + ${doneCount * 100 / totalCount} + '%'"></span></div>
+                    <p class="all-done" id="tw-all-done" th:classappend="${doneCount == totalCount} ? 'show'">Workout complete — nice work! 💪</p>
+                </div>
+                <div class="btn-group wrap">
+                    <a th:each="s : ${planSplits}" class="btn ghost" th:href="@{/track(part=${s.parts[0].slug})}"
+                       th:text="'Change ' + ${s.displayName} + ' exercises'">Change exercises</a>
+                    <a th:if="${planSplits.contains(T(com.gymtracker.model.TrainingSplit).LEGS) or planSplits.contains(T(com.gymtracker.model.TrainingSplit).GLUTES)}"
+                       class="btn ghost" th:href="@{/legday(date=${date})}">Warm-up &amp; stretches</a>
+                </div>
+            </section>
+
+            <section class="card" th:each="g : ${plan}" th:style="'--c:' + ${g.key.color}">
+                <div class="card-head">
+                    <h2 class="with-badge"><span class="part-badge" th:text="${g.key.initials}"></span>
+                        <span th:text="${g.key.displayName}">Chest</span></h2>
+                    <span class="muted small" th:text="${g.value.size()} + ' exercise' + (${g.value.size()} == 1 ? '' : 's')"></span>
+                </div>
+                <div class="plan-list">
+                    <div class="plan-row" th:each="pe : ${g.value}" th:classappend="${pe.completed} ? 'taken'">
+                        <label class="plan-check" th:title="${pe.completed} ? 'Mark as not done' : 'Mark as done'">
+                            <input type="checkbox" class="tw-check" th:value="${pe.exercise.id}" th:checked="${pe.completed}">
+                            <span class="plan-state" th:text="${pe.completed} ? 'Done' : 'Not done'">Not done</span>
+                        </label>
+                        <div class="plan-main">
+                            <b class="plan-name" th:text="${pe.exercise.name}">Bench press</b>
+                            <span class="muted small" th:text="${pe.exercise.equipment} + ' · target ' + ${pe.exercise.targetSets} + ' × ' + ${pe.exercise.targetReps}"></span>
+                            <span class="last" th:if="${pe.onDay != null}"><span class="label">Today</span>
+                                <span th:text="${pe.onDay.sets().size()} + ' sets · top ' + ${@fmt.num(pe.onDay.topWeight())} + ' kg × ' + ${pe.onDay.repsAtTopWeight()}"></span></span>
+                            <span class="last" th:if="${pe.last != null}"><span class="label">Last</span>
+                                <span th:text="${@fmt.shortDate(pe.last.date())} + ' · ' + ${pe.last.sets().size()} + ' sets · top ' + ${@fmt.num(pe.last.topWeight())} + ' kg × ' + ${pe.last.repsAtTopWeight()}"></span></span>
+                            <span class="last muted" th:if="${pe.last == null and pe.onDay == null}"><span class="label">Last</span> First time</span>
+                        </div>
+                        <div class="plan-actions">
+                            <a class="btn" th:href="@{/track/{p}/{id}(p=${pe.part.slug},id=${pe.exercise.id},date=${date})}"
+                               th:text="${pe.onDay != null} ? 'Edit sets' : 'Log sets'">Log sets</a>
+                            <form method="post" th:action="@{/today/remove}" data-confirm="Remove this exercise from the workout? Logged sets are kept.">
+                                <input type="hidden" name="date" th:value="${date}">
+                                <input type="hidden" name="exerciseId" th:value="${pe.exercise.id}">
+                                <button type="submit" class="icon-btn" title="Remove from workout">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <form method="post" th:action="@{/today/clear}" class="clear-form"
+                  data-confirm="Clear this workout? Logged sets are kept.">
+                <input type="hidden" name="date" th:value="${date}">
+                <button type="submit" class="link link-button muted small">Clear this workout</button>
+            </form>
+        </th:block>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
