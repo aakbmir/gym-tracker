@@ -460,3 +460,44 @@ code.light { background: #f3f4f6; }
 .kcal-cell { display: inline-flex; align-items: center; gap: 8px; }
 .mini-bar { display: inline-block; width: 70px; height: 6px; border-radius: 99px; background: #eef0f4; overflow: hidden; }
 .mini-bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* Diet History: day-by-day calendar */
+.diet-cal + .diet-cal { margin-top: 18px; }
+.diet-cal-month { font-size: 15px; margin: 10px 0 6px; }
+.dcal {
+  min-width: 0; min-height: 84px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px;
+  display: flex; flex-direction: column; gap: 3px; color: var(--ink); text-decoration: none; overflow: hidden;
+}
+a.dcal:hover { border-color: var(--accent); }
+.dcal.blank { border: 0; }
+.dcal.off { background: #f9fafb; color: #c3c7cf; }
+.dcal.empty { color: var(--muted); }
+.dcal.today { border: 2px solid var(--accent); }
+.dcal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.dcal-day { font-weight: 700; font-size: 13px; }
+.dcal-pct { font-size: 11px; font-weight: 700; color: var(--muted); }
+.dcal.on { background: #f0fdf4; }
+.dcal.on .dcal-pct { color: var(--ok); }
+.dcal.over .dcal-pct { color: var(--danger); }
+.dcal.under .dcal-pct { color: #b45309; }
+.dcal-kcal { font-size: 14px; white-space: nowrap; }
+.dcal-unit { font-size: 11px; color: var(--muted); }
+.dcal-bar { height: 4px; border-radius: 99px; background: #eef0f4; overflow: hidden; }
+.dcal-bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.dcal.on .dcal-bar span { background: var(--ok); }
+.dcal.over .dcal-bar span { background: var(--danger); }
+.dcal.under .dcal-bar span { background: #d97706; }
+.dcal-macros { display: flex; gap: 6px; font-size: 11px; color: var(--muted); margin-top: auto; }
+.dcal-macros i { font-style: normal; font-weight: 700; margin-right: 1px; }
+@media (max-width: 720px) {
+  .diet-cal .cal-grid { gap: 3px; margin-bottom: 3px; }
+  .diet-cal .cal-head span { font-size: 10px; }
+  .dcal { min-height: 72px; padding: 3px; border-radius: 7px; gap: 1px; }
+  .dcal-day { font-size: 11px; }
+  .dcal-pct { font-size: 9px; }
+  .dcal-top { flex-direction: column; gap: 0; }
+  .dcal-kcal { font-size: 10px; }
+  .dcal-unit { display: none; }
+  .dcal-bar { height: 3px; }
+  .dcal-macros { flex-direction: column; gap: 0; font-size: 9px; line-height: 1.25; }
+}

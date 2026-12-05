@@ -73,26 +73,39 @@
 
             <section class="card">
                 <h2>Day by day</h2>
-                <table class="table stack">
-                    <thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th class="right"></th></tr></thead>
-                    <tbody>
-                    <tr th:each="d : ${days}">
-                        <td class="cell-title"><b th:text="${@fmt.date(d.date())}">Mon, 1 Dec</b>
-                            <span class="muted small" th:text="' · ' + ${d.foods()} + ' food' + (${d.foods()} == 1 ? '' : 's')"></span></td>
-                        <td data-label="Calories">
-                            <span class="kcal-cell">
-                                <b th:text="${#numbers.formatInteger(d.calories(), 1, 'COMMA')}">2,500</b>
-                                <span class="muted small" th:text="${d.percentOf(planned)} + '%'">94%</span>
-                                <span class="mini-bar" aria-hidden="true"><span th:style="'width:' + ${T(java.lang.Math).min(100, d.percentOf(planned))} + '%'"></span></span>
-                            </span>
-                        </td>
-                        <td data-label="Protein" th:text="${@fmt.num(T(java.lang.Math).round(d.protein()))} + ' g'">170 g</td>
-                        <td data-label="Carbs" th:text="${@fmt.num(T(java.lang.Math).round(d.carbs()))} + ' g'">300 g</td>
-                        <td data-label="Fat" th:text="${@fmt.num(T(java.lang.Math).round(d.fat()))} + ' g'">70 g</td>
-                        <td class="right actions"><a class="btn small ghost" th:href="@{/diet(date=${d.date()})}">Open</a></td>
-                    </tr>
-                    </tbody>
-                </table>
+                <p class="muted small">Tap a day to open it. Percent is of the plan (<span th:text="${#numbers.formatInteger(planned, 1, 'COMMA')}">2,600</span> kcal); green = within 10%.</p>
+                <div class="diet-cal" th:each="m : ${months}">
+                    <h3 class="diet-cal-month" th:text="${#temporals.format(m.first(), 'MMMM yyyy')}">December 2026</h3>
+                    <div class="cal-grid cal-head">
+                        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                    </div>
+                    <div class="cal-grid" th:each="week : ${m.weeks()}">
+                        <th:block th:each="c : ${week}">
+                            <span th:if="${!c.inMonth()}" class="dcal blank" aria-hidden="true"></span>
+                            <span th:if="${c.inMonth() and !c.inRange()}" class="dcal off"
+                                  th:classappend="${c.today()} ? 'today'"><span class="dcal-day" th:text="${c.date().dayOfMonth}">1</span></span>
+                            <a th:if="${c.inMonth() and c.inRange()}" class="dcal" th:href="@{/diet(date=${c.date()})}"
+                               th:with="t=${c.total()}, pct=${c.total() == null ? 0 : c.total().percentOf(planned)}"
+                               th:classappend="${(c.today() ? 'today ' : '') + (t == null ? 'empty' : (pct &gt;= 90 and pct &lt;= 110 ? 'on' : (pct &gt; 110 ? 'over' : 'under')))}"
+                               th:title="${t == null} ? ${@fmt.date(c.date())} + ': nothing logged'
+                                         : ${@fmt.date(c.date())} + ': ' + ${t.calories()} + ' kcal (' + ${pct} + '% of plan), P ' + ${T(java.lang.Math).round(t.protein())} + ' g, C ' + ${T(java.lang.Math).round(t.carbs())} + ' g, F ' + ${T(java.lang.Math).round(t.fat())} + ' g, ' + ${t.foods()} + ' foods'">
+                                <span class="dcal-top">
+                                    <span class="dcal-day" th:text="${c.date().dayOfMonth}">1</span>
+                                    <span class="dcal-pct" th:if="${t != null}" th:text="${pct} + '%'">94%</span>
+                                </span>
+                                <th:block th:if="${t != null}">
+                                    <span class="dcal-kcal"><b th:text="${#numbers.formatInteger(t.calories(), 1, 'COMMA')}">2,500</b><span class="dcal-unit"> kcal</span></span>
+                                    <span class="dcal-bar" aria-hidden="true"><span th:style="'width:' + ${T(java.lang.Math).min(100, pct)} + '%'"></span></span>
+                                    <span class="dcal-macros">
+                                        <span><i>P</i><span th:text="${T(java.lang.Math).round(t.protein())}">170</span></span>
+                                        <span><i>C</i><span th:text="${T(java.lang.Math).round(t.carbs())}">300</span></span>
+                                        <span><i>F</i><span th:text="${T(java.lang.Math).round(t.fat())}">70</span></span>
+                                    </span>
+                                </th:block>
+                            </a>
+                        </th:block>
+                    </div>
+                </div>
             </section>
         </th:block>
     </main>
