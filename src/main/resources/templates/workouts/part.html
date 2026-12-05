@@ -32,18 +32,18 @@
         <section class="card">
             <h2>Exercises</h2>
             <p class="muted" th:if="${exercises.isEmpty()}">No exercises yet. Add your first one above.</p>
-            <table class="table" th:unless="${exercises.isEmpty()}">
+            <table class="table stack" th:unless="${exercises.isEmpty()}">
                 <thead>
                 <tr><th>Exercise</th><th>Equipment</th><th>Target</th><th>Last done</th><th class="right">Actions</th></tr>
                 </thead>
                 <tbody>
                 <th:block th:each="ex : ${exercises}">
                     <tr>
-                        <td><b th:text="${ex.name}">Bench</b>
+                        <td class="cell-title"><b th:text="${ex.name}">Bench</b>
                             <div class="muted small" th:if="${!#strings.isEmpty(ex.notes)}" th:text="${ex.notes}"></div></td>
-                        <td th:text="${ex.equipment}">Barbell</td>
-                        <td th:text="${ex.targetSets} + ' × ' + ${ex.targetReps}">4 × 8</td>
-                        <td th:with="s=${lastSessions.get(ex.id)}">
+                        <td data-label="Equipment" th:text="${ex.equipment}">Barbell</td>
+                        <td data-label="Target" th:text="${ex.targetSets} + ' × ' + ${ex.targetReps}">4 × 8</td>
+                        <td data-label="Last done" th:with="s=${lastSessions.get(ex.id)}">
                             <span th:if="${s != null}" th:text="${@fmt.shortDate(s.date())} + ' · ' + ${@fmt.num(s.topWeight())} + ' kg × ' + ${s.repsAtTopWeight()}"></span>
                             <span th:if="${s == null}" class="muted">—</span>
                         </td>

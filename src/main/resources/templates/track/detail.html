@@ -92,15 +92,15 @@
         <section class="card">
             <h2>History</h2>
             <p class="muted" th:if="${history.isEmpty()}">Nothing logged yet.</p>
-            <table class="table" th:unless="${history.isEmpty()}">
+            <table class="table stack" th:unless="${history.isEmpty()}">
                 <thead><tr><th>Date</th><th>Sets (kg × reps)</th><th>Top set</th><th>Volume</th><th class="right"></th></tr></thead>
                 <tbody>
                 <tr th:each="s : ${history}" th:classappend="${s.date() == date} ? 'current'">
-                    <td><b th:text="${@fmt.date(s.date())}"></b>
+                    <td class="cell-title"><b th:text="${@fmt.date(s.date())}"></b>
                         <div class="muted small" th:if="${!#strings.isEmpty(s.notes())}" th:text="${s.notes()}"></div></td>
-                    <td><span class="set-chip" th:each="x : ${s.sets()}" th:text="${@fmt.num(x.weight())} + ' × ' + ${x.reps()}"></span></td>
-                    <td th:text="${@fmt.num(s.topWeight())} + ' kg × ' + ${s.repsAtTopWeight()}"></td>
-                    <td th:text="${@fmt.num(s.totalVolume())} + ' kg'"></td>
+                    <td data-label="Sets (kg × reps)"><span class="set-chip" th:each="x : ${s.sets()}" th:text="${@fmt.num(x.weight())} + ' × ' + ${x.reps()}"></span></td>
+                    <td data-label="Top set" th:text="${@fmt.num(s.topWeight())} + ' kg × ' + ${s.repsAtTopWeight()}"></td>
+                    <td data-label="Volume" th:text="${@fmt.num(s.totalVolume())} + ' kg'"></td>
                     <td class="right actions">
                         <a class="btn small ghost" th:href="@{/track/{p}/{id}(p=${part.slug},id=${exercise.id},date=${s.date()})}">Edit</a>
                         <form method="post" th:action="@{/track/{p}/{id}/delete-session(p=${part.slug},id=${exercise.id},date=${s.date()})}"

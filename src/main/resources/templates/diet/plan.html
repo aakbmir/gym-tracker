@@ -34,17 +34,17 @@
                 <h2 th:text="${m.key}">Breakfast</h2>
                 <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal'"></span>
             </div>
-            <table class="table">
+            <table class="table stack">
                 <thead><tr><th>Food</th><th>Quantity</th><th>kcal</th><th>P</th><th>C</th><th>F</th><th class="right">Actions</th></tr></thead>
                 <tbody>
                 <th:block th:each="i : ${m.value}">
                     <tr>
-                        <td><b th:text="${i.food}"></b></td>
-                        <td th:text="${i.quantity}"></td>
-                        <td th:text="${i.calories}"></td>
-                        <td th:text="${@fmt.num(i.protein)} + ' g'"></td>
-                        <td th:text="${@fmt.num(i.carbs)} + ' g'"></td>
-                        <td th:text="${@fmt.num(i.fat)} + ' g'"></td>
+                        <td class="cell-title"><b th:text="${i.food}"></b></td>
+                        <td data-label="Quantity" th:text="${i.quantity}"></td>
+                        <td data-label="kcal" th:text="${i.calories}"></td>
+                        <td data-label="Protein" th:text="${@fmt.num(i.protein)} + ' g'"></td>
+                        <td data-label="Carbs" th:text="${@fmt.num(i.carbs)} + ' g'"></td>
+                        <td data-label="Fat" th:text="${@fmt.num(i.fat)} + ' g'"></td>
                         <td class="right actions">
                             <button class="btn small ghost" type="button" th:data-toggle="'item-' + ${i.id}">Edit</button>
                             <form method="post" th:action="@{/diet/plan/{id}/delete(id=${i.id})}"
