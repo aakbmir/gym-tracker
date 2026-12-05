@@ -1,0 +1,16 @@
+# Copy this file to config/application.properties (same folder) and fill in your values.
+# Spring Boot reads ./config/application.properties automatically when you start the app from the
+# project folder (IntelliJ, ./run.sh, java -jar), and it overrides src/main/resources/application.properties.
+# config/application.properties is git-ignored: your password never goes to GitHub.
+
+# The PostgreSQL database to use instead of the local H2 file.
+# currentSchema=gym keeps the gym tracker's tables apart from any other app in the same database.
+spring.datasource.url=jdbc:postgresql://<host>/<database>?currentSchema=gym&sslmode=require
+spring.datasource.username=<user>
+spring.datasource.password=<password>
+spring.flyway.schemas=gym
+
+# One-time copy of your local data into the database above. Uncomment for ONE start, then comment it out again.
+#gymtracker.copy-from=jdbc:h2:file:./data/gymtracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+# Only if the database already holds gym-tracker data you want to overwrite:
+#gymtracker.copy-replace=true

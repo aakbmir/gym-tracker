@@ -13,3 +13,6 @@ data/*.trace.db
 data/*.lock.db
 # Old Excel files are imported once on first start, then no longer used
 data/*.xlsx
+
+# Your own settings (database password etc.); see config/application.properties.example
+config/application.properties

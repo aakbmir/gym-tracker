@@ -60,6 +60,10 @@ On a fresh database the app seeds your exercise library, diet plan and checklist
 
 ## Move your local data to another database
 
+**Easiest (IntelliJ or `./run.sh`):** copy `config/application.properties.example` to `config/application.properties`,
+fill in the database details, uncomment `gymtracker.copy-from` for one start, then comment it out again. That file is
+git-ignored and overrides the built-in settings. Or use environment variables as below.
+
 Everything you saved on localhost is in `data/gymtracker.mv.db`. To copy it into another PostgreSQL database
 (for example the one the Render app uses), start the app **once on your computer** pointed at the new database,
 with `GYMTRACKER_COPY_FROM` naming the local file. It brings the file up to date, copies every table with its ids,
