@@ -177,6 +177,12 @@ public class WorkoutService {
         return out;
     }
 
+    /** Number of sets logged in the range (inclusive). */
+    public int setCount(LocalDate from, LocalDate to) {
+        return db.sql("select count(*) from set_entry where workout_date between ? and ?")
+                .params(from, to).query(Integer.class).single();
+    }
+
     /** The last date each body part was trained. */
     public Map<BodyPart, LocalDate> lastTrainedByPart() {
         Map<BodyPart, LocalDate> out = new EnumMap<>(BodyPart.class);

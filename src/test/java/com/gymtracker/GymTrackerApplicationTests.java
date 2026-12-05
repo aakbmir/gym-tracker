@@ -307,7 +307,11 @@ class GymTrackerApplicationTests {
                 .param("reps", "10", "8").param("weight", "15", "17.5")).andExpect(status().is3xxRedirection());
         try {
             mvc.perform(get("/")).andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
-                    "(?s).*<span>Biceps</span>\\s*<span class=\"part-sets\">2 sets</span>.*top 17.5 kg.*")));
+                    "(?s).*<span>Biceps</span>\\s*<span class=\"part-sets\">2 sets</span>.*top 17.5 kg.*")))
+                    .andExpect(content().string(containsString("This week")))
+                    .andExpect(content().string(containsString("This month")))
+                    .andExpect(content().string(containsString("Biceps ×1")))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("What are you training"))));
         } finally {
             mvc.perform(post("/track/biceps/" + curl + "/delete-session").param("date", today));
         }

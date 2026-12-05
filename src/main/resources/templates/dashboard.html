@@ -36,45 +36,47 @@
             </div>
         </section>
 
-        <section class="stats">
-            <div class="stat">
-                <span class="stat-label">Days trained · last 7 days</span>
-                <span class="stat-value"><b th:text="${daysTrainedThisWeek}">3</b><small>/ 7</small></span>
+        <section class="period" th:each="pr : ${ {week, month} }">
+            <div class="period-head">
+                <h2 th:text="${pr.title()}">This week</h2>
+                <span class="muted small" th:text="'Last ' + ${pr.days()} + ' days · ' + ${@fmt.shortDate(pr.from())} + ' – today'">Last 7 days</span>
             </div>
-            <div class="stat">
-                <span class="stat-label">Calories today</span>
-                <span class="stat-value"><b th:text="${dietDay.consumedCalories()}">0</b>
-                    <small th:text="'/ ' + ${dietDay.plannedCalories()} + ' kcal'">/ 2300 kcal</small></span>
-                <div class="progress"><span th:style="'width:' + ${dietDay.percent()} + '%'"></span></div>
-            </div>
-            <div class="stat">
-                <span class="stat-label">Protein today</span>
-                <span class="stat-value"><b th:text="${@fmt.num(dietDay.consumedProtein())}">0</b>
-                    <small th:text="'/ ' + ${@fmt.num(dietDay.plannedProtein())} + ' g'">/ 180 g</small></span>
-            </div>
-            <a class="stat" th:href="@{/weight}">
-                <span class="stat-label">Body weight · weekly</span>
-                <span class="stat-value" th:if="${weightReport.hasData()}">
-                    <b th:text="${@fmt.num(weightReport.latestWeight())}">71.4</b>
-                    <small th:text="${weightReport.ratePerWeek() == null} ? 'kg' : 'kg · ' + ${@fmt.signed(weightReport.ratePerWeek())} + '/wk'">kg</small></span>
-                <span class="stat-value" th:unless="${weightReport.hasData()}"><b>—</b><small>no weigh-ins yet</small></span>
-                <span class="status-pill small" th:if="${!weightReport.weighedThisWeek()}" th:classappend="'tone-warning'">! Weigh-in due</span>
-                <span class="status-pill small" th:if="${weightReport.weighedThisWeek()}" th:classappend="'tone-' + ${weightReport.status().tone}"
-                      th:text="${weightReport.status().label}">On target</span>
-            </a>
-        </section>
-
-
-        <section>
-            <h2 class="section-title">What are you training?</h2>
-            <div class="split-grid">
-                <a th:each="p : ${bodyParts}" class="split-card" th:href="@{/track(parts=${p.slug})}" th:style="'--c:' + ${p.color}">
-                    <div class="split-parts"><span class="chip" th:style="'--c:' + ${p.color}" th:text="${p.displayName}">Chest</span></div>
-                    <p class="muted" th:with="d=${lastTrained.get(p)}"
-                       th:text="${d == null} ? 'Not trained yet' : 'Last trained ' + ${@fmt.ago(d)} + ' · ' + ${@fmt.shortDate(d)}">Last trained</p>
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-label">Days trained</span>
+                    <span class="stat-value"><b th:text="${pr.daysTrained()}">3</b><small th:text="'/ ' + ${pr.days()} + ' · ' + ${pr.sets()} + ' sets'">/ 7</small></span>
+                    <div class="part-counts" th:unless="${pr.parts().isEmpty()}">
+                        <span th:each="e : ${pr.parts()}" class="chip" th:style="'--c:' + ${e.key.color}"
+                              th:text="${e.key.displayName} + ' ×' + ${e.value}" th:title="${e.value} + ' day(s)'">Chest ×2</span>
+                    </div>
+                </div>
+                <a class="stat" th:href="@{/diet/history(range=${pr.days() == 7 ? 7 : 30})}">
+                    <span class="stat-label">Calories · daily average</span>
+                    <span class="stat-value" th:if="${pr.daysLogged() > 0}"><b th:text="${#numbers.formatInteger(pr.avgCalories(), 1, 'COMMA')}">2,500</b>
+                        <small th:text="'/ ' + ${#numbers.formatInteger(plannedCalories, 1, 'COMMA')}">/ 2,663</small></span>
+                    <span class="stat-value" th:unless="${pr.daysLogged() > 0}"><b>—</b><small>no food logged</small></span>
+                    <div class="progress" th:if="${pr.daysLogged() > 0}"><span th:style="'width:' + ${T(java.lang.Math).min(100, pr.caloriePercent())} + '%'"></span></div>
+                    <span class="muted small" th:text="(${pr.daysLogged() > 0} ? ${pr.caloriePercent()} + '% of plan · ' : '') + ${pr.daysLogged()} + ' of ' + ${pr.days()} + ' days logged'">87% of plan · 5 of 7 days logged</span>
+                </a>
+                <div class="stat">
+                    <span class="stat-label">Protein · daily average</span>
+                    <span class="stat-value" th:if="${pr.daysLogged() > 0}"><b th:text="${pr.avgProtein()}">170</b>
+                        <small th:text="'/ ' + ${plannedProtein} + ' g'">/ 179 g</small></span>
+                    <span class="stat-value" th:unless="${pr.daysLogged() > 0}"><b>—</b><small>no food logged</small></span>
+                </div>
+                <a class="stat" th:href="@{/weight}">
+                    <span class="stat-label">Body weight</span>
+                    <span class="stat-value" th:if="${pr.latestWeight() != null}">
+                        <b th:text="${@fmt.num(pr.latestWeight())}">71.4</b>
+                        <small th:text="${pr.weightChange() == null} ? 'kg' : 'kg · ' + ${@fmt.signed(pr.weightChange())} + ' kg'">kg</small></span>
+                    <span class="stat-value" th:if="${pr.latestWeight() == null}"><b>—</b><small>no weigh-ins yet</small></span>
+                    <th:block th:if="${pr.days() == 7}">
+                        <span class="status-pill small" th:if="${!weightReport.weighedThisWeek()}" th:classappend="'tone-warning'">! Weigh-in due</span>
+                        <span class="status-pill small" th:if="${weightReport.weighedThisWeek()}" th:classappend="'tone-' + ${weightReport.status().tone}"
+                              th:text="${weightReport.status().label}">On target</span>
+                    </th:block>
                 </a>
             </div>
-            <p class="muted small">Pick one here, then add more body parts on the Track Workout page.</p>
         </section>
     </main>
 </div>
