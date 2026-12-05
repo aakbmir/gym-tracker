@@ -4,7 +4,6 @@ import com.gymtracker.model.BodyPart;
 import com.gymtracker.service.DietService;
 import com.gymtracker.service.WorkoutService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,10 +11,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.nio.file.Path;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,12 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class GymTrackerApplicationTests {
 
-    @TempDir
-    static Path dataDir;
-
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
-        r.add("gymtracker.data-dir", () -> dataDir.toString());
         // -Dtest.pg.app=jdbc:postgresql://... runs this class against PostgreSQL instead of H2.
         String pg = System.getProperty("test.pg.app");
         r.add("spring.datasource.url", () -> pg != null ? pg
@@ -47,6 +42,18 @@ class GymTrackerApplicationTests {
     void emptyDatabaseIsSeededWithTheLeanBulkContent() {
         for (BodyPart p : BodyPart.values()) assertThat(workouts.exercises(p)).isNotEmpty();
         assertThat(diet.plan()).hasSize(6);
+    }
+
+    @Test
+    void starterDietPlanMatchesTheNutritionTable() {
+        for (var item : diet.plan()) {
+            var e = new com.gymtracker.service.NutritionService().estimate(item.food(), item.quantity());
+            System.out.printf("%-40s plan %4d kcal  calc %4d kcal  P %5.1f/%5.1f  %s%n", item.food(), item.calories(),
+                    e.calories(), e.protein(), item.protein(), e.unknown());
+            assertThat(e.unknown()).as(item.food()).isEmpty();
+            assertThat((double) e.calories()).as(item.food() + " kcal").isCloseTo(item.calories(), within(item.calories() * 0.08 + 10));
+            assertThat(e.protein()).as(item.food() + " protein").isCloseTo(item.protein(), within(item.protein() * 0.12 + 2));
+        }
     }
 
     @Test

@@ -33,10 +33,8 @@ Set these as environment variables (Render, Fly) or, on your computer, in `confi
 (copy `config/application.properties.example`; the file is git-ignored, so the password stays off GitHub).
 
 The schema is created and upgraded automatically by Flyway (`src/main/resources/db/migration`).
-On first start with an empty database the app fills it with the lean-bulk exercise library, diet
-plan and leg-day warm-ups/stretches. If Excel files from the earlier file-based version are in `data/`
-(`chest.xlsx`, `diet.xlsx`, `bodyweight.xlsx`, `mobility.xlsx`, …) they are imported instead, logs
-included. Tables that already hold data are never overwritten.
+On a new, empty database migration `V5__starter_data.sql` adds the lean-bulk exercise library (with the
+leg-day warm-ups and stretches) and diet plan. It only fills empty tables, so existing data is never touched.
 
 | Table | Holds |
 |---|---|
@@ -61,7 +59,7 @@ The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app 
 **3.** Click **Apply**. The first build takes a few minutes. Your site is at `https://gym-tracker-xxxx.onrender.com`.
 
 Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
-On a fresh database the app seeds your exercise library and diet plan. To bring the data you entered locally, see below.
+On a fresh database the app starts with the starter exercise library and diet plan (migration V5). To bring the data you entered locally, see below.
 To change the database later: service → **Environment** → edit the `DB_*` values → **Save, rebuild, and deploy**.
 
 ## Move your local data to another database
@@ -93,7 +91,7 @@ The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Post
 5. `fly deploy`, then `fly open`.
 
 Logs: `fly logs`. The machine stops when idle and starts on the next visit; the first load after a pause takes a few seconds.
-On a fresh database the app seeds your exercise library, diet plan and checklists. Data you entered locally in H2 is not copied automatically; use **Download backup** first to keep a copy.
+On a fresh database the app starts with the starter exercise library and diet plan; to bring your local data, see *Move your local data* above.
 
 Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a password the app stays open, which is fine on your own computer.
 
@@ -120,9 +118,12 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 ```
 src/main/java/com/gymtracker/
   model/        BodyPart, Exercise, SetEntry, WorkoutSession, Diet*
-  service/      WorkoutService, DietService, WeightService, MobilityService (SQL via JdbcClient)
-  seed/         SeedData (starter content), DataInitializer (seeding + one-time Excel import)
-  storage/      ExcelStore — .xlsx reading (import) and writing (backup download)
+  service/      WorkoutService, DietService, WeightService, NutritionService (SQL via JdbcClient)
+  config/       SecurityConfig (login), DatabaseSchemaConfig (DB_SCHEMA)
+  seed/         DataCopy — one-time copy of local data into another database (temporary)
+  storage/      ExcelStore — writes the Download backup .xlsx
+src/main/java/db/migration/      V4 (Java migration: leg-day checklist → exercises)
+src/main/resources/db/migration/ V1–V3 schema, V5 starter data
   web/          Controllers + Fmt (template helpers)
 src/main/resources/templates/   Thymeleaf pages (fragments/layout.html holds the sidebar)
 src/main/resources/static/      app.css, app.js

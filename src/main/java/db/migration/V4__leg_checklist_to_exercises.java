@@ -2,7 +2,6 @@ package db.migration;
 
 import com.gymtracker.model.BodyPart;
 import com.gymtracker.model.Exercise;
-import com.gymtracker.seed.LegRoutines;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
@@ -12,11 +11,14 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Moves the leg-day checklist into the exercise library (Legs A → Legs, Legs B → Glutes; warm-ups
  * first, stretches last) and drops the checklist tables. Their daily ticks are not carried over.
- * On a new database the tables are still empty here, so nothing is copied; the seed adds the items.
+ * On a new database the tables are still empty here, so nothing is copied; V5 adds the starter items.
+ * Self-contained on purpose: an applied migration must keep doing exactly the same thing.
  */
 public class V4__leg_checklist_to_exercises extends BaseJavaMigration {
 
@@ -29,9 +31,9 @@ public class V4__leg_checklist_to_exercises extends BaseJavaMigration {
                  ResultSet rs = st.executeQuery("select routine, phase, name, dose, notes from mobility_item order by position, id")) {
                 while (rs.next()) {
                     String routine = rs.getString(1), phase = rs.getString(2);
-                    if (LegRoutines.partFor(routine) != part) continue;
-                    Exercise e = LegRoutines.toExercise(routine, phase, rs.getString(3), rs.getString(4), rs.getString(5));
-                    (LegRoutines.isWarmUp(phase) ? warm : stretch).add(e);
+                    if (partFor(routine) != part) continue;
+                    Exercise e = toExercise(routine, phase, rs.getString(3), rs.getString(4), rs.getString(5));
+                    (isWarmUp(phase) ? warm : stretch).add(e);
                 }
             }
             if (warm.isEmpty() && stretch.isEmpty()) continue;
@@ -54,6 +56,38 @@ public class V4__leg_checklist_to_exercises extends BaseJavaMigration {
             st.execute("drop table mobility_log");
             st.execute("drop table mobility_item");
         }
+    }
+
+    private static final Pattern SETS_X_REPS = Pattern.compile("^(\\d+)\\s*[×xX]\\s*(.+)$");
+    private static final Pattern X_REPS = Pattern.compile("^[×xX]\\s*(.+)$");
+
+    /** "Legs B" → Glutes; anything else (Legs A) → Legs. */
+    static BodyPart partFor(String routine) {
+        return routine != null && routine.trim().equalsIgnoreCase("Legs B") ? BodyPart.GLUTES : BodyPart.LEGS;
+    }
+
+    static boolean isWarmUp(String phase) {
+        return phase != null && phase.toLowerCase().startsWith("warm");
+    }
+
+    /** One checklist item as an exercise; the dose ("2 × 60 s / side", "3 min") becomes sets × reps. */
+    static Exercise toExercise(String routine, String phase, String name, String dose, String notes) {
+        String d = dose == null ? "" : dose.trim();
+        int sets = 1;
+        String reps = d;
+        Matcher m = SETS_X_REPS.matcher(d);
+        if (m.matches()) {
+            sets = Integer.parseInt(m.group(1));
+            reps = m.group(2).trim();
+        } else if ((m = X_REPS.matcher(d)).matches()) {
+            reps = m.group(1).trim();
+        }
+        boolean warm = isWarmUp(phase);
+        String when = warm ? "Warm-up, before lifting" : "Stretch, after lifting";
+        String day = partFor(routine) == BodyPart.GLUTES ? "Legs B (Fri)" : "Legs A (Tue)";
+        String extra = notes == null || notes.isBlank() ? "" : ". " + notes.trim();
+        if (reps.length() > 50) reps = reps.substring(0, 50);
+        return new Exercise(0, name.trim(), warm ? "Warm-up" : "Stretch", Math.max(1, sets), reps, when + ". " + day + extra);
     }
 
     private static void insert(Connection c, BodyPart part, Exercise e, int position) throws Exception {

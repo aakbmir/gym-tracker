@@ -23,12 +23,12 @@ import java.util.Map;
 
 /**
  * One-time move of all data from another database (e.g. the local H2 file) into the database
- * this app is configured to use. Runs only when {@code gymtracker.copy-from} (env
- * {@code GYMTRACKER_COPY_FROM}) is set, before the starter data is seeded.
+ * this app is configured to use. Runs only when {@code GYMTRACKER_COPY_FROM} is set.
  *
  * <p>The source is first brought up to the current schema version, then every table is copied with
- * its ids, and the id counters of the target are moved past the copied rows. The target must be empty,
- * unless {@code gymtracker.copy-replace=true}, which first deletes the target's gym-tracker rows.
+ * its ids, and the id counters of the target are moved past the copied rows. The target's gym-tracker rows
+ * are replaced; if it already holds logged sets, ticks or weigh-ins the copy refuses unless
+ * {@code GYMTRACKER_COPY_REPLACE=true}. Delete this class once your data has moved.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -38,6 +38,8 @@ public class DataCopy implements ApplicationRunner {
 
     /** Parents before children, so foreign keys are satisfied while inserting. */
     static final List<String> TABLES = List.of("exercise", "set_entry", "workout_plan", "diet_item", "diet_log", "weigh_in");
+    /** Tables holding what you logged, as opposed to the starter library and plan. */
+    static final List<String> LOGS = List.of("set_entry", "workout_plan", "diet_log", "weigh_in");
 
     private final DataSource target;
     private final TransactionTemplate tx;
@@ -68,14 +70,13 @@ public class DataCopy implements ApplicationRunner {
     public void copy(DataSource source, DataSource target) {
         JdbcTemplate src = new JdbcTemplate(source), dst = new JdbcTemplate(target);
         tx.executeWithoutResult(status -> {
-            int existing = TABLES.stream().mapToInt(t -> count(dst, t)).sum();
-            if (existing > 0) {
-                if (!replace) throw new IllegalStateException("Copy refused: the target database already has "
-                        + existing + " gym-tracker rows. Set GYMTRACKER_COPY_REPLACE=true to delete them and copy anyway.");
-                List<String> reversed = new ArrayList<>(TABLES);
-                Collections.reverse(reversed);
-                reversed.forEach(t -> dst.update("delete from " + t));
-            }
+            // The starter library and diet plan (V5) may be replaced; logged history only on request.
+            int logged = LOGS.stream().mapToInt(t -> count(dst, t)).sum();
+            if (logged > 0 && !replace) throw new IllegalStateException("Copy refused: the target database already has "
+                    + logged + " logged sets, ticks or weigh-ins. Set GYMTRACKER_COPY_REPLACE=true to delete them and copy anyway.");
+            List<String> reversed = new ArrayList<>(TABLES);
+            Collections.reverse(reversed);
+            reversed.forEach(t -> dst.update("delete from " + t));
             for (String table : TABLES) {
                 List<Map<String, Object>> rows = src.queryForList("select * from " + table + " order by id");
                 if (!rows.isEmpty()) {

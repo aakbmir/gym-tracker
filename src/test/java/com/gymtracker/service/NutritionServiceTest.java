@@ -1,7 +1,5 @@
 package com.gymtracker.service;
 
-import com.gymtracker.model.DietItem;
-import com.gymtracker.seed.SeedData;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -10,18 +8,6 @@ import static org.assertj.core.api.Assertions.within;
 class NutritionServiceTest {
 
     private final NutritionService n = new NutritionService();
-
-    @Test
-    void reproducesTheLeanBulkPlanFromItsQuantities() {
-        for (DietItem item : SeedData.dietPlan()) {
-            NutritionService.Estimate e = n.estimate(item.food(), item.quantity());
-            System.out.printf("%-40s plan %4d kcal  calc %4d kcal  P %5.1f/%5.1f  %s%n", item.food(), item.calories(),
-                    e.calories(), e.protein(), item.protein(), e.unknown());
-            assertThat(e.unknown()).as(item.food()).isEmpty();
-            assertThat((double) e.calories()).as(item.food() + " kcal").isCloseTo(item.calories(), within(item.calories() * 0.08 + 10));
-            assertThat(e.protein()).as(item.food() + " protein").isCloseTo(item.protein(), within(item.protein() * 0.12 + 2));
-        }
-    }
 
     @Test
     void foodNameWithJustAnAmount() {

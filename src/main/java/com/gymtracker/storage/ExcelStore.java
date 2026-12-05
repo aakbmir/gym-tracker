@@ -5,72 +5,15 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Reads and writes .xlsx workbooks: used to import the files of the earlier Excel-based
- * version and to produce the "Download backup" workbook.
- */
+/** Writes the "Download backup" .xlsx workbook. */
 @Component
 public class ExcelStore {
 
     private final ReentrantLock lock = new ReentrantLock();
-
-    /** Returns sheet name -> data rows (header row skipped), every cell as text. */
-    public Map<String, List<List<String>>> read(Path file) {
-        lock.lock();
-        try (InputStream in = Files.newInputStream(file); Workbook wb = new XSSFWorkbook(in)) {
-            DataFormatter fmt = new DataFormatter();
-            Map<String, List<List<String>>> out = new LinkedHashMap<>();
-            for (Sheet sheet : wb) {
-                List<List<String>> rows = new ArrayList<>();
-                Row header = sheet.getRow(0);
-                int width = header == null ? 0 : Math.max(0, header.getLastCellNum());
-                for (int r = 1; r <= sheet.getLastRowNum(); r++) {
-                    Row row = sheet.getRow(r);
-                    if (row == null) continue;
-                    List<String> values = new ArrayList<>(width);
-                    boolean any = false;
-                    for (int c = 0; c < width; c++) {
-                        String v = text(row.getCell(c), fmt);
-                        any |= !v.isEmpty();
-                        values.add(v);
-                    }
-                    if (any) rows.add(values);
-                }
-                out.put(sheet.getSheetName(), rows);
-            }
-            return out;
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read " + file, e);
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    /** Writes the workbook to a file (via a temp file and an atomic move). */
-    public void write(Path file, List<SheetData> sheets) {
-        try {
-            Files.createDirectories(file.toAbsolutePath().getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                write(out, sheets);
-            }
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cannot write " + file, e);
-        }
-    }
 
     /** Writes the workbook to a stream (left open). */
     public void write(OutputStream out, List<SheetData> sheets) throws IOException {
@@ -117,14 +60,5 @@ public class ExcelStore {
         } finally {
             lock.unlock();
         }
-    }
-
-    private static String text(Cell cell, DataFormatter fmt) {
-        if (cell == null) return "";
-        // Dates typed directly in Excel come back as ISO yyyy-MM-dd.
-        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-            return cell.getLocalDateTimeCellValue().toLocalDate().toString();
-        }
-        return fmt.formatCellValue(cell).trim();
     }
 }

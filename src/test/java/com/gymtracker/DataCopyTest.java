@@ -32,6 +32,10 @@ class DataCopyTest {
     void copiesEveryTableWithItsIdsAndNewIdsContinueAfterThem() {
         DataSource source = db("copy-src"), target = db("copy-dst");
         JdbcTemplate src = new JdbcTemplate(source), dst = new JdbcTemplate(target);
+        // Both start with the V5 starter library; the target's copy is simply replaced.
+        assertThat(dst.queryForObject("select count(*) from exercise", Integer.class)).isGreaterThan(100);
+        src.update("delete from diet_item");
+        src.update("delete from exercise");
         src.update("insert into exercise (id, body_part, name, position) values (7, 'CHEST', 'Bench', 1)");
         src.update("insert into set_entry (exercise_id, workout_date, set_number, reps, weight) values (7, ?, 1, 8, 60)", LocalDate.of(2026, 12, 1));
         src.update("insert into workout_plan (plan_date, exercise_id, position, completed) values (?, 7, 1, true)", LocalDate.of(2026, 12, 1));
@@ -48,7 +52,7 @@ class DataCopyTest {
         dst.update("insert into exercise (body_part, name) values ('BACK', 'Row')");
         assertThat(dst.queryForObject("select id from exercise where name = 'Row'", Integer.class)).isEqualTo(8);
 
-        // A second run is refused unless replacing is asked for.
+        // Once the target holds logged data, a second run is refused unless replacing is asked for.
         assertThatThrownBy(() -> copier(target, false).copy(source, target)).hasMessageContaining("COPY_REPLACE");
         copier(target, true).copy(source, target);
         assertThat(dst.queryForObject("select count(*) from exercise", Integer.class)).isEqualTo(1);
