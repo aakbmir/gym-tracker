@@ -16,21 +16,20 @@
 
         <section class="card">
             <div class="card-head">
-                <div>
-                    <p class="eyebrow" th:text="'Today\'s training · ' + ${#temporals.format(today, 'EEEE')}">Today's training · Saturday</p>
-                    <h2 class="plan-title" th:text="${todayWorkout.isEmpty()} ? 'Nothing logged yet'
-                        : ${#strings.listJoin(todayWorkout.keySet().![displayName], ' + ')}">Biceps</h2>
-                </div>
+                <h2 th:text="'Today\'s training · ' + ${#temporals.format(today, 'EEEE')}">Today's training · Saturday</h2>
                 <a class="link" th:href="@{/day/{d}(d=${today})}">Open day view →</a>
             </div>
             <p class="muted" th:if="${todayWorkout.isEmpty()}">Nothing logged yet today. Pick a body part below to get started.</p>
-            <div class="day-parts" th:unless="${todayWorkout.isEmpty()}">
+            <div class="day-parts dash-parts" th:unless="${todayWorkout.isEmpty()}">
                 <div th:each="e : ${todayWorkout}" class="day-part" th:style="'--c:' + ${e.key.color}">
-                    <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span></h3>
+                    <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span>
+                        <span class="part-sets" th:with="n=${#aggregates.sum(e.value.values().![sets().size()])}"
+                              th:text="${n} + (${n} == 1 ? ' set' : ' sets')">8 sets</span></h3>
                     <ul class="plain">
-                        <li th:each="x : ${e.value}">
-                            <b th:text="${x.key}">Bench press</b>
-                            <span class="muted" th:text="${x.value.sets().size()} + ' sets · top ' + ${@fmt.num(x.value.topWeight())} + ' kg'"></span>
+                        <li th:each="x : ${e.value}" th:with="n=${x.value.sets().size()}">
+                            <span th:text="${x.key}">Bench press</span>
+                            <span class="ex-stats"><b th:text="${n} + (${n} == 1 ? ' set' : ' sets')">3 sets</b>
+                                <span class="muted" th:text="'top ' + ${@fmt.num(x.value.topWeight())} + ' kg'">top 60 kg</span></span>
                         </li>
                     </ul>
                 </div>

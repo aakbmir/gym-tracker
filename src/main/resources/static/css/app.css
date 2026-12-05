@@ -482,3 +482,10 @@ code.light { background: #f3f4f6; }
   .day-table td, .day-table th { padding-left: 3px; padding-right: 3px; }
   .day-table .wd { display: none; }
 }
+
+/* Dashboard: today's training per body part */
+.dash-parts .part-sets { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 12%, white); padding: 2px 10px; border-radius: 99px; }
+.dash-parts li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid var(--line); padding: 7px 0; }
+.dash-parts .ex-stats { white-space: nowrap; display: flex; gap: 8px; font-size: 14px; }
+.dash-parts { grid-template-columns: 1fr; gap: 18px; margin-top: 6px; }
+.dash-parts .day-part + .day-part { margin-top: 0; }

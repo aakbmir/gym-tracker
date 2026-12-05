@@ -304,10 +304,10 @@ class GymTrackerApplicationTests {
         int curl = workouts.exercises(BodyPart.BICEPS).get(0).id();
         String today = LocalDate.now().toString();
         mvc.perform(post("/track/biceps/" + curl).param("date", today)
-                .param("reps", "10").param("weight", "15")).andExpect(status().is3xxRedirection());
+                .param("reps", "10", "8").param("weight", "15", "17.5")).andExpect(status().is3xxRedirection());
         try {
             mvc.perform(get("/")).andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
-                    "(?s).*<h2 class=\"plan-title\">Biceps</h2>.*")));
+                    "(?s).*<span>Biceps</span>\\s*<span class=\"part-sets\">2 sets</span>.*top 17.5 kg.*")));
         } finally {
             mvc.perform(post("/track/biceps/" + curl + "/delete-session").param("date", today));
         }
