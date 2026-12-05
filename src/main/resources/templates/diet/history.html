@@ -57,18 +57,25 @@
 
             <section class="card">
                 <h2>Week by week</h2>
-                <table class="table stack">
-                    <thead><tr><th>Week of</th><th>Days logged</th><th>Average kcal</th><th>Average protein</th><th class="right">vs plan</th></tr></thead>
+                <p class="muted small">Daily averages over the days you logged.</p>
+                <div class="table-wrap">
+                <table class="table day-table">
+                    <thead><tr><th>Week of</th><th class="num">Calories</th><th class="num">Protein <span class="unit">(g)</span></th><th class="num">Carbs <span class="unit">(g)</span></th><th class="num">Fat <span class="unit">(g)</span></th></tr></thead>
                     <tbody>
-                    <tr th:each="w : ${weeks}">
-                        <td class="cell-title"><b th:text="${@fmt.shortDate(w.start())}">1 Dec</b></td>
-                        <td data-label="Days logged" th:text="${w.days()} + ' / 7'">5 / 7</td>
-                        <td data-label="Average kcal" th:text="${#numbers.formatInteger(w.avgCalories(), 1, 'COMMA')} + ' kcal'">2,500 kcal</td>
-                        <td data-label="Average protein" th:text="${@fmt.num(w.avgProtein())} + ' g'">170 g</td>
-                        <td data-label="vs plan" class="right" th:text="${w.percent()} + '%'">94%</td>
+                    <tr th:each="w : ${weeks}" th:with="pct=${w.percent()}">
+                        <td><b th:text="${#temporals.format(w.start(), 'd MMM')}">1 Dec</b>
+                            <span class="pct" th:text="${w.days()} + '/7 days'">5/7 days</span></td>
+                        <td class="num"><b th:text="${#numbers.formatInteger(w.avgCalories(), 1, 'COMMA')}">2,500</b>
+                            <span class="pct" th:classappend="${pct &gt;= 90 and pct &lt;= 110 ? 'on' : (pct &gt; 110 ? 'over' : 'under')}"
+                                  th:text="${pct} + '%'">94%</span></td>
+                        <td class="num" th:text="${w.avgProtein()}">170</td>
+                        <td class="num" th:text="${w.avgCarbs()}">300</td>
+                        <td class="num" th:text="${w.avgFat()}">70</td>
                     </tr>
+                    <tr th:if="${weeks.isEmpty()}"><td colspan="5" class="muted">Nothing logged in this period.</td></tr>
                     </tbody>
                 </table>
+                </div>
             </section>
 
             <section class="card">

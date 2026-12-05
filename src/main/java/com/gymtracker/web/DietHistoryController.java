@@ -26,7 +26,7 @@ public class DietHistoryController {
         this.diet = diet;
     }
 
-    public record WeekSummary(LocalDate start, int days, int avgCalories, double avgProtein, int percent) {}
+    public record WeekSummary(LocalDate start, int days, int avgCalories, long avgProtein, long avgCarbs, long avgFat, int percent) {}
 
     @GetMapping("/diet/history")
     public String history(@RequestParam(defaultValue = "30") int range, Model model) {
@@ -53,7 +53,10 @@ public class DietHistoryController {
         byWeek.forEach((start, list) -> {
             int avg = (int) Math.round(list.stream().mapToInt(DietDayTotal::calories).average().orElse(0));
             double p = list.stream().mapToDouble(DietDayTotal::protein).average().orElse(0);
-            weeks.add(new WeekSummary(start, list.size(), avg, Math.round(p), planned == 0 ? 0 : Math.round(avg * 100f / planned)));
+            double c = list.stream().mapToDouble(DietDayTotal::carbs).average().orElse(0);
+            double f = list.stream().mapToDouble(DietDayTotal::fat).average().orElse(0);
+            weeks.add(new WeekSummary(start, list.size(), avg, Math.round(p), Math.round(c), Math.round(f),
+                    planned == 0 ? 0 : Math.round(avg * 100f / planned)));
         });
 
         List<Map<String, Object>> chart = new ArrayList<>();
