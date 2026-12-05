@@ -1,8 +1,11 @@
 package com.gymtracker.service;
 
+import com.gymtracker.entity.ExerciseEntity;
+import com.gymtracker.entity.SetEntryEntity;
 import com.gymtracker.entity.WorkoutPlanEntity;
 import com.gymtracker.model.*;
 import com.gymtracker.repository.ExerciseRepository;
+import com.gymtracker.repository.SetEntryRepository;
 import com.gymtracker.repository.WorkoutPlanRepository;
 import com.gymtracker.shared.NotFoundException;
 import java.time.LocalDate;
@@ -11,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The exercises picked for a day's workout and whether each one is done (table workout_plan). */
+/** A day's workout: the exercises picked or logged for it and whether each one is done (table workout_plan). */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -20,23 +23,39 @@ public class WorkoutPlanService {
     private final WorkoutPlanRepository plans;
     private final ExerciseRepository exercises;
     private final WorkoutService workouts;
+    private final SetEntryRepository sets;
+
+    /**
+     * The day's workout: the exercises picked for it (in their order) plus every exercise with sets logged that day,
+     * so a workout logged straight from Track Workout shows up too. Logged-only exercises count as done.
+     */
+    private Map<Integer, DayExercise> dayExercises(LocalDate date) {
+        Map<Integer, DayExercise> byExerciseId = new LinkedHashMap<>();
+        for (WorkoutPlanEntity planEntry : plans.findForDate(date)) {
+            byExerciseId.put(
+                    planEntry.getExercise().getId(), new DayExercise(planEntry.getExercise(), planEntry.isCompleted()));
+        }
+        for (SetEntryEntity setEntry : sets.findForDate(date)) {
+            byExerciseId.putIfAbsent(setEntry.getExercise().getId(), new DayExercise(setEntry.getExercise(), true));
+        }
+        return byExerciseId;
+    }
+
+    private record DayExercise(ExerciseEntity exercise, boolean completed) {}
 
     public Set<Integer> plannedIds(LocalDate date) {
-        Set<Integer> ids = new HashSet<>();
-        plans.findForDate(date)
-                .forEach(planEntry -> ids.add(planEntry.getExercise().getId()));
-        return ids;
+        return new HashSet<>(dayExercises(date).keySet());
     }
 
     public boolean isPlanned(LocalDate date, int exerciseId) {
-        return plans.existsByPlanDateAndExerciseId(date, exerciseId);
+        return dayExercises(date).containsKey(exerciseId);
     }
 
-    /** The day's planned exercises grouped by body part (in body-part order), with last and same-day sessions. */
+    /** The day's exercises grouped by body part (in body-part order), with last and same-day sessions. */
     public Map<BodyPart, List<PlannedExercise>> plan(LocalDate date) {
         Map<BodyPart, List<PlannedExercise>> out = new TreeMap<>();
-        for (WorkoutPlanEntity planEntry : plans.findForDate(date)) {
-            var exercise = planEntry.getExercise();
+        for (DayExercise dayExercise : dayExercises(date).values()) {
+            ExerciseEntity exercise = dayExercise.exercise();
             BodyPart part = exercise.getBodyPart();
             List<WorkoutSession> history = workouts.history(part, exercise.getId());
             WorkoutSession onDay = history.stream()
@@ -48,17 +67,17 @@ public class WorkoutPlanService {
                     .findFirst()
                     .orElse(null);
             out.computeIfAbsent(part, newPart -> new ArrayList<>())
-                    .add(new PlannedExercise(part, exercise.toRecord(), planEntry.isCompleted(), last, onDay));
+                    .add(new PlannedExercise(part, exercise.toRecord(), dayExercise.completed(), last, onDay));
         }
         return out;
     }
 
     /** [completed, total] for the day. */
     public int[] progress(LocalDate date) {
-        List<WorkoutPlanEntity> rows = plans.findForDate(date);
-        return new int[] {
-            (int) rows.stream().filter(WorkoutPlanEntity::isCompleted).count(), rows.size()
-        };
+        Collection<DayExercise> dayExercises = dayExercises(date).values();
+        int completed =
+                (int) dayExercises.stream().filter(DayExercise::completed).count();
+        return new int[] {completed, dayExercises.size()};
     }
 
     /**
@@ -92,25 +111,30 @@ public class WorkoutPlanService {
         }
     }
 
-    /** Ticks or unticks an exercise; returns [completed, total]. */
+    /** Ticks or unticks an exercise (adding it to the day's workout if needed); returns [completed, total]. */
     @Transactional
     public int[] setCompleted(LocalDate date, int exerciseId, boolean completed) {
-        WorkoutPlanEntity planEntry = plans.findByPlanDateAndExerciseId(date, exerciseId)
-                .orElseThrow(() -> new NotFoundException("That exercise is not in the workout of " + date));
-        planEntry.setCompleted(completed);
+        entryFor(date, exerciseId).setCompleted(completed);
         plans.flush();
         return progress(date);
     }
 
-    /** Called after sets are logged: ticks the exercise if it is part of that day's workout. */
+    /** Called after sets are logged: the exercise becomes part of that day's workout, ticked as done. */
     @Transactional
-    public boolean markCompletedIfPlanned(LocalDate date, int exerciseId) {
+    public void markCompleted(LocalDate date, int exerciseId) {
+        entryFor(date, exerciseId).setCompleted(true);
+    }
+
+    private WorkoutPlanEntity entryFor(LocalDate date, int exerciseId) {
         return plans.findByPlanDateAndExerciseId(date, exerciseId)
-                .map(planEntry -> {
-                    planEntry.setCompleted(true);
-                    return true;
-                })
-                .orElse(false);
+                .orElseGet(() -> plans.save(WorkoutPlanEntity.builder()
+                        .planDate(date)
+                        .exercise(exercises
+                                .findById(exerciseId)
+                                .orElseThrow(() -> new NotFoundException("No exercise " + exerciseId)))
+                        .position(plans.maxPosition(date) + 1)
+                        .completed(false)
+                        .build()));
     }
 
     @Transactional

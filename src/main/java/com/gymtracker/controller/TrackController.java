@@ -138,13 +138,13 @@ public class TrackController {
         long saved = sets.stream()
                 .filter(set -> set.reps() != null || set.weight() != null)
                 .count();
-        boolean ticked = saved > 0 && plans.markCompletedIfPlanned(date, id);
+        if (saved > 0) plans.markCompleted(date, id);
         redirect.addFlashAttribute(
                 "flash",
                 saved == 0
                         ? "Cleared the log for this day."
-                        : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date + "."
-                                + (ticked ? " Marked done in today's workout." : ""));
+                        : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date
+                                + ". Marked done in that day's workout.");
         return "redirect:/track/" + bodyPart.getSlug() + "/" + id + "?date=" + date;
     }
 

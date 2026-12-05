@@ -26,10 +26,8 @@
                         <div><span class="set-chip" th:each="s : ${x.value.sets()}" th:text="${@fmt.num(s.weight())} + ' × ' + ${s.reps()}"></span></div>
                     </div>
                 </div>
-                <div class="btn-group">
-                    <a class="btn ghost small" th:href="@{/track}">Track a workout</a>
-                    <a class="btn ghost small" th:if="${date == today}" th:href="@{/today}">Today's workout plan →</a>
-                </div>
+                <a class="btn ghost small" th:href="${date == today} ? @{/today} : @{/today(date=${date})}"
+                   th:text="${workout.isEmpty()} ? 'Plan a workout →' : 'Open workout →'">Open workout →</a>
             </section>
             <section class="card">
                 <div class="card-head">
