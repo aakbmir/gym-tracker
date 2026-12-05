@@ -88,7 +88,7 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 | Sidebar item | What it does |
 |---|---|
-| **Dashboard** | Today's session from the weekly schedule (Mon Chest+Triceps, Tue Legs A, Wed Back+Biceps, Thu Shoulders, Fri Legs B), days trained this week, today's calories/protein, today's logged exercises, last time each body part was trained. |
+| **Dashboard** | Today's training at the top: the body parts and exercises you actually logged today (not the weekly plan), then days trained this week, today's calories/protein, and last time each body part was trained. |
 | **Add Workouts** | One page per body part (Chest, Triceps, Back, Biceps, Shoulders, Legs, Glutes, Abs). Add, edit and delete exercises with equipment, target sets × reps and notes. |
 | **Track Workout** | Tap the body parts you're training — one, two or any mix; nothing is selected for you. Every exercise shows when you last did it and your top set. Open an exercise to see **last session set by set (reps + weight)**, your bests, full history, and log today's sets (pre-filled with last time's numbers). Any past date can be logged or edited. |
 | **Body Weight** | One weigh-in per week (same day, morning); a second reading in the same Mon–Sun week replaces the first, and the dashboard shows when it is due. The gain rate is a trend line through the last 4 weeks of readings. Shows a chart with the +0.15–0.35 kg/week target band, projections for 74–75 kg (1 Mar 2027) and 77 kg, and the advice from your rules: under 0.15 → add 10–15 g olive oil; 0.15–0.35 → no change; over 0.5 after week 2 → remove ~150 kcal; no gain in 4 weeks at ~2,900 kcal → see the GP. |
