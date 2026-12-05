@@ -6,7 +6,18 @@ package com.gymtracker.model;
  *
  * @param baseFood the food's name in the nutrition table ("Egg"), used to recalculate a changed amount
  */
-public record PlanFood(int itemId, int index, String meal, String label, String quantity, String baseFood,
-                       int calories, double protein, double carbs, double fat) {
-    public String key() { return itemId + ":" + index; }
+public record PlanFood(
+        int itemId,
+        int index,
+        String meal,
+        String label,
+        String quantity,
+        String baseFood,
+        int calories,
+        double protein,
+        double carbs,
+        double fat) {
+    public String key() {
+        return itemId + ":" + index;
+    }
 }

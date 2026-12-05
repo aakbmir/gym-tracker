@@ -135,6 +135,9 @@ src/main/resources/templates/   Thymeleaf pages (fragments/layout.html holds the
 src/main/resources/static/      app.css, app.js
 ```
 
+Formatting: the code is formatted by [Spotless](https://github.com/diffplug/spotless) (Palantir Java Format).
+Run `./mvnw spotless:apply` before committing; `./mvnw verify` fails if a file is not formatted.
+
 Tests: `./mvnw test` (H2). Against PostgreSQL:
 `./mvnw test -Dtest.pg.app=jdbc:postgresql://localhost:5432/gym_app -Dtest.pg.legacy=jdbc:postgresql://localhost:5432/gym_legacy`
 (two empty databases).

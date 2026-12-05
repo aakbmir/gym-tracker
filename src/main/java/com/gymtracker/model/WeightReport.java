@@ -9,12 +9,12 @@ import java.util.List;
  * through the weigh-ins of the last 4 weeks, which damps the noise of single readings.
  */
 public record WeightReport(
-        List<Point> points,          // oldest first
+        List<Point> points, // oldest first
         Double latestWeight,
         LocalDate latestDate,
         Double startWeight,
-        Double ratePerWeek,          // kg/week
-        String rateBasis,            // e.g. "trend of your last 4 weigh-ins"
+        Double ratePerWeek, // kg/week
+        String rateBasis, // e.g. "trend of your last 4 weigh-ins"
         long daysTracked,
         LocalDate nextReview,
         boolean weighedThisWeek,
@@ -23,8 +23,8 @@ public record WeightReport(
         String advice,
         Double kgToGoal,
         LocalDate projectedGoalDate,
-        Double projectedAtMilestone  // projected weight on the first milestone date
-) {
+        Double projectedAtMilestone // projected weight on the first milestone date
+        ) {
     /** One weigh-in; {@code change} is kg versus the previous weigh-in (null for the first). */
     public record Point(LocalDate date, double weight, Double change, String notes) {}
 
@@ -40,10 +40,21 @@ public record WeightReport(
         private final String tone;
         private final String label;
 
-        Status(String tone, String label) { this.tone = tone; this.label = label; }
-        public String getTone() { return tone; }
-        public String getLabel() { return label; }
+        Status(String tone, String label) {
+            this.tone = tone;
+            this.label = label;
+        }
+
+        public String getTone() {
+            return tone;
+        }
+
+        public String getLabel() {
+            return label;
+        }
     }
 
-    public boolean hasData() { return !points.isEmpty(); }
+    public boolean hasData() {
+        return !points.isEmpty();
+    }
 }

@@ -9,9 +9,9 @@ public final class WeightGoals {
     public static final double START_WEIGHT = 71.0;
     public static final double GOAL_LOW = 77.0;
     public static final double GOAL_HIGH = 78.0;
-    public static final double RATE_LOW = 0.15;   // kg/week
-    public static final double RATE_HIGH = 0.35;  // kg/week
-    public static final double RATE_CUT = 0.5;    // above this after week 2: remove ~150 kcal
+    public static final double RATE_LOW = 0.15; // kg/week
+    public static final double RATE_HIGH = 0.35; // kg/week
+    public static final double RATE_CUT = 0.5; // above this after week 2: remove ~150 kcal
     public static final double MEDICAL_KCAL = 2850; // "~2,900 kcal with no gain over 4 weeks"
     public static final double NO_GAIN_RATE = 0.05; // under 0.2 kg over 4 weeks counts as "no gain" (scale noise)
 

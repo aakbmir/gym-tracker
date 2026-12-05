@@ -2,9 +2,8 @@ package com.gymtracker.entity;
 
 import com.gymtracker.model.DietLogEntry;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
+import lombok.*;
 
 /**
  * A food eaten on a day (table diet_log). {@code itemId} is the plan item (null for food added that day),

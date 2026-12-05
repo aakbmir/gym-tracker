@@ -1,66 +1,66 @@
 package com.gymtracker.service;
 
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
+
+import org.junit.jupiter.api.Test;
 
 class NutritionServiceTest {
 
-    private final NutritionService n = new NutritionService();
+    private final NutritionService nutrition = new NutritionService();
 
     @Test
     void foodNameWithJustAnAmount() {
-        var chicken = n.estimate("Chicken breast", "200 g");
+        var chicken = nutrition.estimate("Chicken breast", "200 g");
         assertThat(chicken.calories()).isEqualTo(240);
         assertThat(chicken.protein()).isEqualTo(45.0);
 
-        assertThat(n.estimate("Eggs", "3").calories()).isEqualTo(215);           // 3 × 50 g
-        assertThat(n.estimate("Whey", "1 scoop").calories()).isEqualTo(114);     // 30 g
-        assertThat(n.estimate("Brown bread", "2 slices").calories()).isEqualTo(148);
-        assertThat(n.estimate("Milk", "250 ml").calories()).isEqualTo(153);
-        assertThat(n.estimate("Peanut butter", "1 tbsp").calories()).isEqualTo(94);
-        assertThat(n.estimate("Rice", "0.5 kg").calories()).isEqualTo(1800);
+        assertThat(nutrition.estimate("Eggs", "3").calories()).isEqualTo(215); // 3 × 50 g
+        assertThat(nutrition.estimate("Whey", "1 scoop").calories()).isEqualTo(114); // 30 g
+        assertThat(nutrition.estimate("Brown bread", "2 slices").calories()).isEqualTo(148);
+        assertThat(nutrition.estimate("Milk", "250 ml").calories()).isEqualTo(153);
+        assertThat(nutrition.estimate("Peanut butter", "1 tbsp").calories()).isEqualTo(94);
+        assertThat(nutrition.estimate("Rice", "0.5 kg").calories()).isEqualTo(1800);
     }
 
     @Test
     void foodNameAloneUsesOnePiece() {
-        assertThat(n.estimate("Banana", "").calories()).isEqualTo(107);
-        assertThat(n.estimate("2 bananas", null).calories()).isEqualTo(214);
-        assertThat(n.estimate("Protein bar", "").calories()).isEqualTo(210);
+        assertThat(nutrition.estimate("Banana", "").calories()).isEqualTo(107);
+        assertThat(nutrition.estimate("2 bananas", null).calories()).isEqualTo(214);
+        assertThat(nutrition.estimate("Protein bar", "").calories()).isEqualTo(210);
     }
 
     @Test
     void cookedWeightsUseCookedValues() {
-        assertThat(n.estimate("Rice", "200 g cooked").calories()).isEqualTo(260);
-        assertThat(n.estimate("Cooked rice", "200 g").calories()).isEqualTo(260);
-        assertThat(n.estimate("Rice", "100 g").calories()).isEqualTo(360);
-        assertThat(n.estimate("Grilled chicken", "150 g").calories()).isEqualTo(248);
+        assertThat(nutrition.estimate("Rice", "200 g cooked").calories()).isEqualTo(260);
+        assertThat(nutrition.estimate("Cooked rice", "200 g").calories()).isEqualTo(260);
+        assertThat(nutrition.estimate("Rice", "100 g").calories()).isEqualTo(360);
+        assertThat(nutrition.estimate("Grilled chicken", "150 g").calories()).isEqualTo(248);
     }
 
     @Test
     void listsAndBracketedGrams() {
-        var e = n.estimate("Toast", "brown bread 2 slices (60 g) + peanut butter 20 g and banana 1");
-        assertThat(e.unknown()).isEmpty();
-        assertThat(e.lines()).hasSize(3);
-        assertThat(e.calories()).isEqualTo(148 + 118 + 107);
+        var estimate = nutrition.estimate("Toast", "brown bread 2 slices (60 g) + peanut butter 20 g and banana 1");
+        assertThat(estimate.unknown()).isEmpty();
+        assertThat(estimate.lines()).hasSize(3);
+        assertThat(estimate.calories()).isEqualTo(148 + 118 + 107);
     }
 
     @Test
     void partsWithoutAFoodNameUseTheFoodName() {
-        var e = n.estimate("Oats", "60 g + milk 200 ml + 1 banana");
-        assertThat(e.unknown()).isEmpty();
-        assertThat(e.calories()).isEqualTo(227 + 122 + 107);
+        var estimate = nutrition.estimate("Oats", "60 g + milk 200 ml + 1 banana");
+        assertThat(estimate.unknown()).isEmpty();
+        assertThat(estimate.calories()).isEqualTo(227 + 122 + 107);
     }
 
     @Test
     void unknownPartsAreReported() {
-        var e = n.estimate("Shake", "whey 1 scoop, unicorn dust 10 g");
-        assertThat(e.complete()).isFalse();
-        assertThat(e.unknown()).containsExactly("unicorn dust 10 g");
-        assertThat(e.calories()).isEqualTo(114);
-        assertThat(n.estimate("Rice", "2").complete()).isFalse(); // a count of rice means nothing
-        assertThat(n.estimate("Mystery bar", "").complete()).isFalse();
-        assertThat(n.estimate("Dragonfruit smoothie", "300 ml").unknown()).containsExactly("Dragonfruit smoothie 300 ml");
+        var estimate = nutrition.estimate("Shake", "whey 1 scoop, unicorn dust 10 g");
+        assertThat(estimate.complete()).isFalse();
+        assertThat(estimate.unknown()).containsExactly("unicorn dust 10 g");
+        assertThat(estimate.calories()).isEqualTo(114);
+        assertThat(nutrition.estimate("Rice", "2").complete()).isFalse(); // a count of rice means nothing
+        assertThat(nutrition.estimate("Mystery bar", "").complete()).isFalse();
+        assertThat(nutrition.estimate("Dragonfruit smoothie", "300 ml").unknown())
+                .containsExactly("Dragonfruit smoothie 300 ml");
     }
 }

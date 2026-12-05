@@ -2,9 +2,8 @@ package com.gymtracker.entity;
 
 import com.gymtracker.model.SetEntry;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
+import lombok.*;
 
 /** One performed set (table set_entry). */
 @Entity

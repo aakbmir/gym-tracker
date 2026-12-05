@@ -5,13 +5,12 @@ import com.gymtracker.entity.DietLogEntity;
 import com.gymtracker.model.*;
 import com.gymtracker.repository.DietItemRepository;
 import com.gymtracker.repository.DietLogRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Diet plan CRUD and the daily ticks (tables diet_item, diet_log). */
 @Service
@@ -28,23 +27,57 @@ public class DietService {
      * calories and macros so they add up to the item. Items the nutrition table can't split stay one food.
      */
     public List<PlanFood> foods(DietItem item) {
-        NutritionService.Estimate e = nutrition.estimate(item.food(), item.quantity());
-        if (!e.complete() || e.lines().size() < 2) {
-            String base = e.complete() ? e.lines().get(0).food() : item.food();
-            return List.of(new PlanFood(item.id(), 0, item.meal(), item.food(), item.quantity(), base,
-                    item.calories(), item.protein(), item.carbs(), item.fat()));
+        NutritionService.Estimate estimate = nutrition.estimate(item.food(), item.quantity());
+        if (!estimate.complete() || estimate.lines().size() < 2) {
+            String base = estimate.complete() ? estimate.lines().get(0).food() : item.food();
+            return List.of(new PlanFood(
+                    item.id(),
+                    0,
+                    item.meal(),
+                    item.food(),
+                    item.quantity(),
+                    base,
+                    item.calories(),
+                    item.protein(),
+                    item.carbs(),
+                    item.fat()));
         }
-        var lines = e.lines();
-        int n = lines.size();
-        int[] kcal = shareInt(item.calories(), lines.stream().mapToDouble(l -> l.calories()).toArray());
-        double[] weights = lines.stream().mapToDouble(l -> l.calories()).toArray();
-        double[] p = share(item.protein(), lines.stream().mapToDouble(NutritionService.Line::protein).toArray(), weights);
-        double[] c = share(item.carbs(), lines.stream().mapToDouble(NutritionService.Line::carbs).toArray(), weights);
-        double[] f = share(item.fat(), lines.stream().mapToDouble(NutritionService.Line::fat).toArray(), weights);
+        var lines = estimate.lines();
+        int foodCount = lines.size();
+        int[] calories = shareInt(
+                item.calories(),
+                lines.stream()
+                        .mapToDouble(estimateLine -> estimateLine.calories())
+                        .toArray());
+        double[] weights = lines.stream()
+                .mapToDouble(estimateLine -> estimateLine.calories())
+                .toArray();
+        double[] protein = share(
+                item.protein(),
+                lines.stream().mapToDouble(NutritionService.Line::protein).toArray(),
+                weights);
+        double[] carbs = share(
+                item.carbs(),
+                lines.stream().mapToDouble(NutritionService.Line::carbs).toArray(),
+                weights);
+        double[] fat = share(
+                item.fat(),
+                lines.stream().mapToDouble(NutritionService.Line::fat).toArray(),
+                weights);
         List<PlanFood> out = new ArrayList<>();
-        for (int i = 0; i < n; i++) {
-            var l = lines.get(i);
-            out.add(new PlanFood(item.id(), i, item.meal(), l.food(), capitalise(l.text()), l.food(), kcal[i], p[i], c[i], f[i]));
+        for (int foodIndex = 0; foodIndex < foodCount; foodIndex++) {
+            var estimateLine = lines.get(foodIndex);
+            out.add(new PlanFood(
+                    item.id(),
+                    foodIndex,
+                    item.meal(),
+                    estimateLine.food(),
+                    capitalise(estimateLine.text()),
+                    estimateLine.food(),
+                    calories[foodIndex],
+                    protein[foodIndex],
+                    carbs[foodIndex],
+                    fat[foodIndex]));
         }
         return out;
     }
@@ -52,77 +85,94 @@ public class DietService {
     /** Foods of every plan item, by item id. */
     public Map<Integer, List<PlanFood>> foodsByItem() {
         Map<Integer, List<PlanFood>> out = new LinkedHashMap<>();
-        for (DietItem i : plan()) out.put(i.id(), foods(i));
+        for (DietItem item : plan()) out.put(item.id(), foods(item));
         return out;
     }
 
     private List<PlanFood> foodsOf(int itemId) {
-        DietItem item = plan().stream().filter(i -> i.id() == itemId).findFirst()
+        DietItem item = plan().stream()
+                .filter(candidate -> candidate.id() == itemId)
+                .findFirst()
                 .orElseThrow(() -> new NotFoundException("No diet item " + itemId));
         return foods(item);
     }
 
     /** Splits {@code total} by the given parts; the last part takes the rounding so the sum is exact. */
     private static int[] shareInt(int total, double[] parts) {
-        double sum = Arrays.stream(parts).sum();
+        double partsTotal = Arrays.stream(parts).sum();
         int[] out = new int[parts.length];
-        int used = 0;
-        for (int i = 0; i < parts.length - 1; i++) {
-            out[i] = (int) Math.round(sum > 0 ? total * parts[i] / sum : (double) total / parts.length);
-            used += out[i];
+        int assigned = 0;
+        for (int partIndex = 0; partIndex < parts.length - 1; partIndex++) {
+            out[partIndex] = (int)
+                    Math.round(partsTotal > 0 ? total * parts[partIndex] / partsTotal : (double) total / parts.length);
+            assigned += out[partIndex];
         }
-        out[parts.length - 1] = total - used;
+        out[parts.length - 1] = total - assigned;
         return out;
     }
 
     private static double[] share(double total, double[] parts, double[] fallbackWeights) {
-        double sum = Arrays.stream(parts).sum();
-        double[] w = sum > 0 ? parts : fallbackWeights;
-        double wsum = Arrays.stream(w).sum();
+        double partsTotal = Arrays.stream(parts).sum();
+        double[] weights = partsTotal > 0 ? parts : fallbackWeights;
+        double weightsTotal = Arrays.stream(weights).sum();
         double[] out = new double[parts.length];
-        double used = 0;
-        for (int i = 0; i < parts.length - 1; i++) {
-            out[i] = round1(wsum > 0 ? total * w[i] / wsum : total / parts.length);
-            used += out[i];
+        double assigned = 0;
+        for (int partIndex = 0; partIndex < parts.length - 1; partIndex++) {
+            out[partIndex] =
+                    round1(weightsTotal > 0 ? total * weights[partIndex] / weightsTotal : total / parts.length);
+            assigned += out[partIndex];
         }
-        out[parts.length - 1] = round1(total - used);
+        out[parts.length - 1] = round1(total - assigned);
         return out;
     }
 
-    private static double round1(double d) { return Math.round(d * 10) / 10.0; }
+    private static double round1(double value) {
+        return Math.round(value * 10) / 10.0;
+    }
 
-    private static String capitalise(String s) {
-        return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    private static String capitalise(String text) {
+        return text == null || text.isEmpty() ? "" : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     public List<DietItem> plan() {
-        return items.findAllByOrderByPositionAscIdAsc().stream().map(DietItemEntity::toRecord).toList();
+        return items.findAllByOrderByPositionAscIdAsc().stream()
+                .map(DietItemEntity::toRecord)
+                .toList();
     }
 
     /** Plan items grouped by meal, meals in plan order. */
     public Map<String, List<DietItem>> planByMeal() {
-        return plan().stream()
-                .collect(Collectors.groupingBy(DietItem::meal, LinkedHashMap::new, Collectors.toList()));
+        return plan().stream().collect(Collectors.groupingBy(DietItem::meal, LinkedHashMap::new, Collectors.toList()));
     }
 
     public DietDay day(LocalDate date) {
         List<DietItem> plan = plan();
-        List<DietLogEntry> eaten = logs.findByLogDateOrderByIdAsc(date).stream().map(DietLogEntity::toRecord).toList();
+        List<DietLogEntry> eaten = logs.findByLogDateOrderByIdAsc(date).stream()
+                .map(DietLogEntity::toRecord)
+                .toList();
         Map<String, DietLogEntry> taken = new HashMap<>();
         Map<Integer, Integer> foodCount = new HashMap<>();
-        for (DietLogEntry e : eaten) {
-            if (e.isExtra()) continue;
-            if (e.component() != null) {
-                taken.put(e.itemId() + ":" + e.component(), e);
+        for (DietLogEntry logEntry : eaten) {
+            if (logEntry.isExtra()) continue;
+            if (logEntry.component() != null) {
+                taken.put(logEntry.itemId() + ":" + logEntry.component(), logEntry);
             } else {
                 // Logged before foods could be ticked separately: the whole item counts as eaten.
-                int n = foodCount.computeIfAbsent(e.itemId(), id -> plan.stream().filter(i -> i.id() == id)
-                        .findFirst().map(i -> foods(i).size()).orElse(1));
-                for (int k = 0; k < n; k++) taken.put(e.itemId() + ":" + k, e);
+                int itemFoodCount = foodCount.computeIfAbsent(logEntry.itemId(), id -> plan.stream()
+                        .filter(planItem -> planItem.id() == id)
+                        .findFirst()
+                        .map(planItem -> foods(planItem).size())
+                        .orElse(1));
+                for (int foodIndex = 0; foodIndex < itemFoodCount; foodIndex++)
+                    taken.put(logEntry.itemId() + ":" + foodIndex, logEntry);
             }
         }
         List<DietLogEntry> extras = eaten.stream().filter(DietLogEntry::isExtra).toList();
-        return new DietDay(date, taken, eaten, extras,
+        return new DietDay(
+                date,
+                taken,
+                eaten,
+                extras,
                 plan.stream().mapToInt(DietItem::calories).sum(),
                 plan.stream().mapToDouble(DietItem::protein).sum(),
                 plan.stream().mapToDouble(DietItem::carbs).sum(),
@@ -140,10 +190,11 @@ public class DietService {
     public DietDay setFoodTaken(LocalDate date, int itemId, Integer component, boolean taken) {
         List<PlanFood> foods = foodsOf(itemId);
         splitWholeItemLog(date, itemId, foods);
-        for (PlanFood f : foods) {
-            if (component != null && f.index() != component) continue;
-            logs.deleteFood(date, itemId, f.index());
-            if (taken) insertFood(date, f, f.quantity(), f.calories(), f.protein(), f.carbs(), f.fat());
+        for (PlanFood food : foods) {
+            if (component != null && food.index() != component) continue;
+            logs.deleteFood(date, itemId, food.index());
+            if (taken)
+                insertFood(date, food, food.quantity(), food.calories(), food.protein(), food.carbs(), food.fat());
         }
         return day(date);
     }
@@ -155,20 +206,29 @@ public class DietService {
     @Transactional
     public DietDay changeFood(LocalDate date, int itemId, int component, String quantity) {
         List<PlanFood> foods = foodsOf(itemId);
-        PlanFood f = foods.stream().filter(x -> x.index() == component).findFirst()
+        PlanFood food = foods.stream()
+                .filter(candidate -> candidate.index() == component)
+                .findFirst()
                 .orElseThrow(() -> new NotFoundException("No such food in the plan"));
         splitWholeItemLog(date, itemId, foods);
         logs.deleteFood(date, itemId, component);
-        String q = quantity == null ? "" : quantity.trim();
-        if (q.isEmpty() || q.equalsIgnoreCase(f.quantity())) {
-            insertFood(date, f, f.quantity(), f.calories(), f.protein(), f.carbs(), f.fat());
+        String eatenQuantity = quantity == null ? "" : quantity.trim();
+        if (eatenQuantity.isEmpty() || eatenQuantity.equalsIgnoreCase(food.quantity())) {
+            insertFood(date, food, food.quantity(), food.calories(), food.protein(), food.carbs(), food.fat());
         } else {
-            NutritionService.Estimate e = nutrition.estimate(f.baseFood(), q);
-            if (!e.complete()) {
-                throw new IllegalArgumentException("Couldn't work out \"" + q + "\" for " + f.label()
+            NutritionService.Estimate estimate = nutrition.estimate(food.baseFood(), eatenQuantity);
+            if (!estimate.complete()) {
+                throw new IllegalArgumentException("Couldn't work out \"" + eatenQuantity + "\" for " + food.label()
                         + ". Try an amount like \"100 g\" or \"2\".");
             }
-            insertFood(date, f, q, e.calories(), e.protein(), e.carbs(), e.fat());
+            insertFood(
+                    date,
+                    food,
+                    eatenQuantity,
+                    estimate.calories(),
+                    estimate.protein(),
+                    estimate.carbs(),
+                    estimate.fat());
         }
         return day(date);
     }
@@ -177,36 +237,78 @@ public class DietService {
     private void splitWholeItemLog(LocalDate date, int itemId, List<PlanFood> foods) {
         int removed = logs.deleteWholeItem(date, itemId);
         if (removed > 0) {
-            for (PlanFood f : foods) insertFood(date, f, f.quantity(), f.calories(), f.protein(), f.carbs(), f.fat());
+            for (PlanFood food : foods)
+                insertFood(date, food, food.quantity(), food.calories(), food.protein(), food.carbs(), food.fat());
         }
     }
 
-    private void insertFood(LocalDate date, PlanFood f, String quantity, int kcal, double p, double c, double fat) {
-        insertLog(date, f.itemId(), f.index(), f.meal(), f.label(), quantity, kcal, p, c, fat);
+    private void insertFood(
+            LocalDate date, PlanFood food, String quantity, int calories, double protein, double carbs, double fat) {
+        insertLog(
+                date, food.itemId(), food.index(), food.meal(), food.label(), quantity, calories, protein, carbs, fat);
     }
 
     @Transactional
-    public void addExtra(LocalDate date, String meal, String food, String quantity, int calories,
-                         double protein, double carbs, double fat) {
+    public void addExtra(
+            LocalDate date,
+            String meal,
+            String food,
+            String quantity,
+            int calories,
+            double protein,
+            double carbs,
+            double fat) {
         if (food == null || food.isBlank()) throw new IllegalArgumentException("Food name is required");
-        insertLog(date, null, null, blankTo(meal, "Extra"), food.trim(), quantity == null ? "" : quantity.trim(),
-                calories, protein, carbs, fat);
+        insertLog(
+                date,
+                null,
+                null,
+                blankTo(meal, "Extra"),
+                food.trim(),
+                quantity == null ? "" : quantity.trim(),
+                calories,
+                protein,
+                carbs,
+                fat);
     }
 
     /** A whole plan item (as logged before single foods could be ticked) or an extra. */
     @Transactional
-    public void insertLog(LocalDate date, Integer itemId, String meal, String food, int calories,
-                          double protein, double carbs, double fat) {
+    public void insertLog(
+            LocalDate date,
+            Integer itemId,
+            String meal,
+            String food,
+            int calories,
+            double protein,
+            double carbs,
+            double fat) {
         insertLog(date, itemId, null, meal, food, "", calories, protein, carbs, fat);
     }
 
     @Transactional
-    public void insertLog(LocalDate date, Integer itemId, Integer component, String meal, String food, String quantity,
-                          int calories, double protein, double carbs, double fat) {
+    public void insertLog(
+            LocalDate date,
+            Integer itemId,
+            Integer component,
+            String meal,
+            String food,
+            String quantity,
+            int calories,
+            double protein,
+            double carbs,
+            double fat) {
         logs.save(DietLogEntity.builder()
-                .logDate(date).itemId(itemId).component(component).meal(meal).food(food)
+                .logDate(date)
+                .itemId(itemId)
+                .component(component)
+                .meal(meal)
+                .food(food)
                 .quantity(quantity == null ? "" : quantity)
-                .calories(calories).protein(protein).carbs(carbs).fat(fat)
+                .calories(calories)
+                .protein(protein)
+                .carbs(carbs)
+                .fat(fat)
                 .build());
     }
 
@@ -218,8 +320,13 @@ public class DietService {
     /** Daily totals of what was eaten between two dates (inclusive); days with nothing logged are left out. */
     public List<DietDayTotal> totalsBetween(LocalDate from, LocalDate to) {
         return logs.totalsBetween(from, to).stream()
-                .map(t -> new DietDayTotal(t.date(), t.calories().intValue(), round1(t.protein()), round1(t.carbs()),
-                        round1(t.fat()), t.foods().intValue()))
+                .map(dayTotal -> new DietDayTotal(
+                        dayTotal.date(),
+                        dayTotal.calories().intValue(),
+                        round1(dayTotal.protein()),
+                        round1(dayTotal.carbs()),
+                        round1(dayTotal.fat()),
+                        dayTotal.foods().intValue()))
                 .toList();
     }
 
@@ -230,7 +337,7 @@ public class DietService {
 
     public Map<LocalDate, Integer> caloriesBetween(LocalDate from, LocalDate to) {
         Map<LocalDate, Integer> out = new TreeMap<>();
-        totalsBetween(from, to).forEach(t -> out.put(t.date(), t.calories()));
+        totalsBetween(from, to).forEach(dayTotal -> out.put(dayTotal.date(), dayTotal.calories()));
         return out;
     }
 
@@ -238,8 +345,9 @@ public class DietService {
 
     @Transactional
     public int addItem(DietItemForm form) {
-        DietItemEntity e = fill(DietItemEntity.builder().position(items.maxPosition() + 1).build(), form);
-        return items.save(e).getId();
+        DietItemEntity item =
+                fill(DietItemEntity.builder().position(items.maxPosition() + 1).build(), form);
+        return items.save(item).getId();
     }
 
     @Transactional
@@ -253,23 +361,23 @@ public class DietService {
         items.deleteById(id);
     }
 
-    private static DietItemEntity fill(DietItemEntity e, DietItemForm f) {
-        if (f.food() == null || f.food().isBlank()) throw new IllegalArgumentException("Food name is required");
-        e.setMeal(blankTo(f.meal(), "Other"));
-        e.setFood(f.food().trim());
-        e.setQuantity(f.quantity() == null ? "" : f.quantity().trim());
-        e.setCalories(f.calories() == null ? 0 : f.calories());
-        e.setProtein(nz(f.protein()));
-        e.setCarbs(nz(f.carbs()));
-        e.setFat(nz(f.fat()));
-        return e;
+    private static DietItemEntity fill(DietItemEntity item, DietItemForm form) {
+        if (form.food() == null || form.food().isBlank()) throw new IllegalArgumentException("Food name is required");
+        item.setMeal(blankTo(form.meal(), "Other"));
+        item.setFood(form.food().trim());
+        item.setQuantity(form.quantity() == null ? "" : form.quantity().trim());
+        item.setCalories(form.calories() == null ? 0 : form.calories());
+        item.setProtein(nz(form.protein()));
+        item.setCarbs(nz(form.carbs()));
+        item.setFat(nz(form.fat()));
+        return item;
     }
 
-    private static double nz(Double d) {
-        return d == null ? 0 : d;
+    private static double nz(Double value) {
+        return value == null ? 0 : value;
     }
 
-    private static String blankTo(String s, String fallback) {
-        return s == null || s.isBlank() ? fallback : s.trim();
+    private static String blankTo(String text, String fallback) {
+        return text == null || text.isBlank() ? fallback : text.trim();
     }
 }

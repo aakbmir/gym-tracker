@@ -26,18 +26,30 @@ public enum BodyPart {
         this.initials = initials;
     }
 
-    public String getSlug() { return slug; }
-    public String getDisplayName() { return displayName; }
-    public String getColor() { return color; }
-    public String getInitials() { return initials; }
+    public String getSlug() {
+        return slug;
+    }
 
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public String getColor() {
+        return color;
+    }
+
+    public String getInitials() {
+        return initials;
+    }
 
     public static BodyPart fromSlug(String slug) {
         return Arrays.stream(values())
-                .filter(p -> p.slug.equalsIgnoreCase(slug) || p.name().equalsIgnoreCase(slug))
+                .filter(part -> part.slug.equalsIgnoreCase(slug) || part.name().equalsIgnoreCase(slug))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("Unknown body part: " + slug));
     }
 
-    public static List<BodyPart> all() { return List.of(values()); }
+    public static List<BodyPart> all() {
+        return List.of(values());
+    }
 }

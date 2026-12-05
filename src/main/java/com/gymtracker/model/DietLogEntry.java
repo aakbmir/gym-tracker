@@ -7,7 +7,19 @@ import java.time.LocalDate;
  * {@code component} is which food of the plan item it is (null = the whole item). Calories and macros are
  * copied so later plan edits do not rewrite history.
  */
-public record DietLogEntry(int id, LocalDate date, Integer itemId, Integer component, String meal, String food,
-                           String quantity, int calories, double protein, double carbs, double fat) {
-    public boolean isExtra() { return itemId == null; }
+public record DietLogEntry(
+        int id,
+        LocalDate date,
+        Integer itemId,
+        Integer component,
+        String meal,
+        String food,
+        String quantity,
+        int calories,
+        double protein,
+        double carbs,
+        double fat) {
+    public boolean isExtra() {
+        return itemId == null;
+    }
 }

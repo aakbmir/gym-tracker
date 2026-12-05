@@ -3,14 +3,13 @@ package com.gymtracker.web;
 import com.gymtracker.model.*;
 import com.gymtracker.service.WorkoutPlanService;
 import com.gymtracker.service.WorkoutService;
+import java.time.LocalDate;
+import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.time.LocalDate;
-import java.util.*;
 
 /** "Track Workout": pick the body parts to train, choose exercises, then log sets per exercise. */
 @Controller
@@ -30,8 +29,10 @@ public class TrackController {
      * is accepted too. Each picker tile links to the same page with that part added or removed.
      */
     @GetMapping
-    public String index(@RequestParam(required = false) List<String> parts,
-                        @RequestParam(required = false) String part, Model model) {
+    public String index(
+            @RequestParam(required = false) List<String> parts,
+            @RequestParam(required = false) String part,
+            Model model) {
         LocalDate today = LocalDate.now();
         int[] progress = plans.progress(today);
         model.addAttribute("planDone", progress[0]);
@@ -39,22 +40,25 @@ public class TrackController {
         model.addAttribute("plannedIds", plans.plannedIds(today));
 
         Set<BodyPart> selected = EnumSet.noneOf(BodyPart.class);
-        if (parts != null) parts.stream().filter(s -> s != null && !s.isBlank()).map(String::trim)
-                .forEach(s -> selected.add(BodyPart.fromSlug(s)));
+        if (parts != null)
+            parts.stream()
+                    .filter(slug -> slug != null && !slug.isBlank())
+                    .map(String::trim)
+                    .forEach(slug -> selected.add(BodyPart.fromSlug(slug)));
         if (part != null && !part.isBlank()) selected.add(BodyPart.fromSlug(part));
 
         Map<BodyPart, String> toggleLinks = new LinkedHashMap<>();
-        for (BodyPart p : BodyPart.values()) {
+        for (BodyPart bodyPart : BodyPart.values()) {
             Set<BodyPart> next = EnumSet.noneOf(BodyPart.class);
             next.addAll(selected);
-            if (!next.remove(p)) next.add(p);
-            toggleLinks.put(p, slugs(next));
+            if (!next.remove(bodyPart)) next.add(bodyPart);
+            toggleLinks.put(bodyPart, slugs(next));
         }
         Map<BodyPart, List<Exercise>> exercises = new LinkedHashMap<>();
         Map<BodyPart, Map<Integer, WorkoutSession>> last = new LinkedHashMap<>();
-        for (BodyPart p : selected) {
-            exercises.put(p, service.exercises(p));
-            last.put(p, service.lastSessions(p));
+        for (BodyPart bodyPart : selected) {
+            exercises.put(bodyPart, service.exercises(bodyPart));
+            last.put(bodyPart, service.lastSessions(bodyPart));
         }
         model.addAttribute("selectedParts", selected);
         model.addAttribute("toggleLinks", toggleLinks);
@@ -68,28 +72,37 @@ public class TrackController {
     }
 
     @GetMapping("/{part}/{id}")
-    public String detail(@PathVariable String part, @PathVariable int id,
-                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                         Model model) {
-        BodyPart bp = BodyPart.fromSlug(part);
+    public String detail(
+            @PathVariable String part,
+            @PathVariable int id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            Model model) {
+        BodyPart bodyPart = BodyPart.fromSlug(part);
         LocalDate day = date == null ? LocalDate.now() : date;
-        Exercise ex = service.exercise(bp, id);
-        List<WorkoutSession> history = service.history(bp, id);
+        Exercise exercise = service.exercise(bodyPart, id);
+        List<WorkoutSession> history = service.history(bodyPart, id);
 
-        WorkoutSession onDay = history.stream().filter(s -> s.date().equals(day)).findFirst().orElse(null);
-        WorkoutSession previous = history.stream().filter(s -> s.date().isBefore(day)).findFirst().orElse(null);
+        WorkoutSession onDay = history.stream()
+                .filter(session -> session.date().equals(day))
+                .findFirst()
+                .orElse(null);
+        WorkoutSession previous = history.stream()
+                .filter(session -> session.date().isBefore(day))
+                .findFirst()
+                .orElse(null);
 
         // Pre-fill the form: what was logged that day, else last session's numbers, else blank rows.
         List<SetInput> rows = new ArrayList<>();
         WorkoutSession source = onDay != null ? onDay : previous;
         if (source != null) {
-            source.sets().forEach(s -> rows.add(new SetInput(s.reps(), s.weight())));
+            source.sets().forEach(set -> rows.add(new SetInput(set.reps(), set.weight())));
         } else {
-            for (int i = 0; i < Math.max(1, ex.targetSets()); i++) rows.add(new SetInput(null, null));
+            for (int setIndex = 0; setIndex < Math.max(1, exercise.targetSets()); setIndex++)
+                rows.add(new SetInput(null, null));
         }
 
-        model.addAttribute("part", bp);
-        model.addAttribute("exercise", ex);
+        model.addAttribute("part", bodyPart);
+        model.addAttribute("exercise", exercise);
         model.addAttribute("date", day);
         model.addAttribute("history", history);
         model.addAttribute("onDay", onDay);
@@ -97,57 +110,70 @@ public class TrackController {
         model.addAttribute("rows", rows);
         model.addAttribute("inPlan", plans.isPlanned(day, id));
         model.addAttribute("prefilledFromPrevious", onDay == null && previous != null);
-        model.addAttribute("bestWeight", history.stream().mapToDouble(WorkoutSession::topWeight).max().orElse(0));
-        model.addAttribute("bestVolume", history.stream().mapToDouble(WorkoutSession::totalVolume).max().orElse(0));
+        model.addAttribute(
+                "bestWeight",
+                history.stream().mapToDouble(WorkoutSession::topWeight).max().orElse(0));
+        model.addAttribute(
+                "bestVolume",
+                history.stream().mapToDouble(WorkoutSession::totalVolume).max().orElse(0));
         return "track/detail";
     }
 
     @PostMapping("/{part}/{id}")
-    public String log(@PathVariable String part, @PathVariable int id,
-                      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                      @RequestParam(name = "reps", required = false) List<String> reps,
-                      @RequestParam(name = "weight", required = false) List<String> weights,
-                      @RequestParam(required = false) String notes,
-                      RedirectAttributes ra) {
-        BodyPart bp = BodyPart.fromSlug(part);
+    public String log(
+            @PathVariable String part,
+            @PathVariable int id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(name = "reps", required = false) List<String> reps,
+            @RequestParam(name = "weight", required = false) List<String> weights,
+            @RequestParam(required = false) String notes,
+            RedirectAttributes redirect) {
+        BodyPart bodyPart = BodyPart.fromSlug(part);
         List<SetInput> sets = new ArrayList<>();
-        int n = Math.max(reps == null ? 0 : reps.size(), weights == null ? 0 : weights.size());
-        for (int i = 0; i < n; i++) {
-            sets.add(new SetInput(parseInt(get(reps, i)), parseDouble(get(weights, i))));
+        int rowCount = Math.max(reps == null ? 0 : reps.size(), weights == null ? 0 : weights.size());
+        for (int setIndex = 0; setIndex < rowCount; setIndex++) {
+            sets.add(new SetInput(parseInt(get(reps, setIndex)), parseDouble(get(weights, setIndex))));
         }
-        service.logSession(bp, id, date, sets, notes);
-        long saved = sets.stream().filter(s -> s.reps() != null || s.weight() != null).count();
+        service.logSession(bodyPart, id, date, sets, notes);
+        long saved = sets.stream()
+                .filter(set -> set.reps() != null || set.weight() != null)
+                .count();
         boolean ticked = saved > 0 && plans.markCompletedIfPlanned(date, id);
-        ra.addFlashAttribute("flash", saved == 0 ? "Cleared the log for this day."
-                : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date + "."
-                  + (ticked ? " Marked done in today's workout." : ""));
-        return "redirect:/track/" + bp.getSlug() + "/" + id + "?date=" + date;
+        redirect.addFlashAttribute(
+                "flash",
+                saved == 0
+                        ? "Cleared the log for this day."
+                        : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date + "."
+                                + (ticked ? " Marked done in today's workout." : ""));
+        return "redirect:/track/" + bodyPart.getSlug() + "/" + id + "?date=" + date;
     }
 
     @PostMapping("/{part}/{id}/delete-session")
-    public String deleteSession(@PathVariable String part, @PathVariable int id,
-                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                RedirectAttributes ra) {
-        BodyPart bp = BodyPart.fromSlug(part);
-        service.deleteSession(bp, id, date);
-        ra.addFlashAttribute("flash", "Deleted the session of " + date + ".");
-        return "redirect:/track/" + bp.getSlug() + "/" + id;
+    public String deleteSession(
+            @PathVariable String part,
+            @PathVariable int id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            RedirectAttributes redirect) {
+        BodyPart bodyPart = BodyPart.fromSlug(part);
+        service.deleteSession(bodyPart, id, date);
+        redirect.addFlashAttribute("flash", "Deleted the session of " + date + ".");
+        return "redirect:/track/" + bodyPart.getSlug() + "/" + id;
     }
 
-    private static String get(List<String> list, int i) {
-        return list != null && i < list.size() ? list.get(i) : null;
+    private static String get(List<String> list, int index) {
+        return list != null && index < list.size() ? list.get(index) : null;
     }
 
-    private static Integer parseInt(String s) {
-        Double d = parseDouble(s);
-        return d == null ? null : (int) Math.round(d);
+    private static Integer parseInt(String text) {
+        Double number = parseDouble(text);
+        return number == null ? null : (int) Math.round(number);
     }
 
-    private static Double parseDouble(String s) {
-        if (s == null || s.isBlank()) return null;
+    private static Double parseDouble(String text) {
+        if (text == null || text.isBlank()) return null;
         try {
-            return Double.parseDouble(s.trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
+            return Double.parseDouble(text.trim().replace(',', '.'));
+        } catch (NumberFormatException notANumber) {
             return null;
         }
     }

@@ -1,15 +1,13 @@
 package com.gymtracker.service;
 
+import static com.gymtracker.model.WeightGoals.*;
+
+import com.gymtracker.entity.WeighInEntity;
 import com.gymtracker.model.WeighIn;
 import com.gymtracker.model.WeightReport;
 import com.gymtracker.model.WeightReport.Point;
 import com.gymtracker.model.WeightReport.Status;
-import com.gymtracker.entity.WeighInEntity;
 import com.gymtracker.repository.WeighInRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -17,8 +15,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
-import static com.gymtracker.model.WeightGoals.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Weekly weigh-ins (table weigh_in): at most one reading per Monday–Sunday week. */
 @Service
@@ -30,7 +29,9 @@ public class WeightService {
 
     /** Oldest first. */
     public List<WeighIn> weighIns() {
-        return weighIns.findAllByOrderByWeighDateAsc().stream().map(WeighInEntity::toRecord).toList();
+        return weighIns.findAllByOrderByWeighDateAsc().stream()
+                .map(WeighInEntity::toRecord)
+                .toList();
     }
 
     /**
@@ -44,7 +45,9 @@ public class WeightService {
         LocalDate monday = weekStart(date);
         int replaced = weighIns.deleteBetween(monday, monday.plusDays(6));
         weighIns.save(WeighInEntity.builder()
-                .weighDate(date).weight(Math.round(weight * 100) / 100.0).notes(notes == null ? "" : notes.trim())
+                .weighDate(date)
+                .weight(Math.round(weight * 100) / 100.0)
+                .notes(notes == null ? "" : notes.trim())
                 .build());
         return replaced > 0;
     }
@@ -59,24 +62,39 @@ public class WeightService {
         return analyse(weighIns(), plannedCalories, LocalDate.now());
     }
 
-    public static LocalDate weekStart(LocalDate d) {
-        return d.with(DayOfWeek.MONDAY);
+    public static LocalDate weekStart(LocalDate date) {
+        return date.with(DayOfWeek.MONDAY);
     }
 
     static WeightReport analyse(List<WeighIn> all, int plannedCalories, LocalDate today) {
-        boolean weighedThisWeek = all.stream().anyMatch(w -> weekStart(w.date()).equals(weekStart(today)));
+        boolean weighedThisWeek =
+                all.stream().anyMatch(weighIn -> weekStart(weighIn.date()).equals(weekStart(today)));
         if (all.isEmpty()) {
-            return new WeightReport(List.of(), null, null, null, null, "", 0, null, false, Status.NO_DATA,
+            return new WeightReport(
+                    List.of(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    "",
+                    0,
+                    null,
+                    false,
+                    Status.NO_DATA,
                     "Log your first weekly weigh-in",
                     "Weigh in once a week on the same day, first thing in the morning after the toilet, "
                             + "before eating or drinking.",
-                    null, null, null);
+                    null,
+                    null,
+                    null);
         }
         List<Point> points = new ArrayList<>();
-        for (int i = 0; i < all.size(); i++) {
-            WeighIn w = all.get(i);
-            Double change = i == 0 ? null : round2(w.weight() - all.get(i - 1).weight());
-            points.add(new Point(w.date(), w.weight(), change, w.notes()));
+        for (int index = 0; index < all.size(); index++) {
+            WeighIn weighIn = all.get(index);
+            Double change = index == 0
+                    ? null
+                    : round2(weighIn.weight() - all.get(index - 1).weight());
+            points.add(new Point(weighIn.date(), weighIn.weight(), change, weighIn.notes()));
         }
         WeighIn first = all.get(0);
         WeighIn last = all.get(all.size() - 1);
@@ -86,7 +104,9 @@ public class WeightService {
 
         // Rate: straight-line fit through the last 4 weeks of weigh-ins (needs 3+ readings over 2+ weeks);
         // with less data, the change since the latest reading at least a week older.
-        List<WeighIn> window = all.stream().filter(w -> !w.date().isBefore(last.date().minusDays(28))).toList();
+        List<WeighIn> window = all.stream()
+                .filter(weighIn -> !weighIn.date().isBefore(last.date().minusDays(28)))
+                .toList();
         long windowDays = ChronoUnit.DAYS.between(window.get(0).date(), last.date());
         Double rate = null;
         String basis = "";
@@ -97,11 +117,12 @@ public class WeightService {
             current = fit[1] + fit[0] * ChronoUnit.DAYS.between(window.get(0).date(), last.date());
             basis = "trend of your last " + window.size() + " weigh-ins";
         } else {
-            WeighIn prev = null;
-            for (WeighIn w : all) if (!w.date().isAfter(last.date().minusDays(6))) prev = w;
-            if (prev != null) {
-                rate = (last.weight() - prev.weight()) / (ChronoUnit.DAYS.between(prev.date(), last.date()) / 7.0);
-                basis = "change since " + fmt(prev.date());
+            WeighIn previous = null;
+            for (WeighIn weighIn : all) if (!weighIn.date().isAfter(last.date().minusDays(6))) previous = weighIn;
+            if (previous != null) {
+                rate = (last.weight() - previous.weight())
+                        / (ChronoUnit.DAYS.between(previous.date(), last.date()) / 7.0);
+                basis = "change since " + fmt(previous.date());
             }
         }
 
@@ -139,7 +160,8 @@ public class WeightService {
             } else {
                 status = Status.TOO_FAST;
                 headline = "Gaining " + rateText + ": too fast";
-                advice = "Remove ~150 kcal per day, mostly from fat (e.g. trim nuts or peanut butter), then review in 2 weeks.";
+                advice =
+                        "Remove ~150 kcal per day, mostly from fat (e.g. trim nuts or peanut butter), then review in 2 weeks.";
             }
         }
 
@@ -152,32 +174,49 @@ public class WeightService {
             long toMilestone = ChronoUnit.DAYS.between(last.date(), MILESTONE_DATE);
             if (toMilestone > 0) projectedMilestone = current + rate * toMilestone / 7.0;
         }
-        return new WeightReport(points, last.weight(), last.date(), first.weight(), rate, basis, days, nextReview,
-                weighedThisWeek, status, headline, advice, kgToGoal, projectedGoal, projectedMilestone);
+        return new WeightReport(
+                points,
+                last.weight(),
+                last.date(),
+                first.weight(),
+                rate,
+                basis,
+                days,
+                nextReview,
+                weighedThisWeek,
+                status,
+                headline,
+                advice,
+                kgToGoal,
+                projectedGoal,
+                projectedMilestone);
     }
 
     /** Least-squares line through the readings: returns {slope per day, intercept at the first date}. */
-    private static double[] fit(List<WeighIn> pts) {
-        LocalDate d0 = pts.get(0).date();
-        int n = pts.size();
-        double sx = 0, sy = 0, sxx = 0, sxy = 0;
-        for (WeighIn w : pts) {
-            double x = ChronoUnit.DAYS.between(d0, w.date());
-            sx += x; sy += w.weight(); sxx += x * x; sxy += x * w.weight();
+    private static double[] fit(List<WeighIn> readings) {
+        LocalDate firstDate = readings.get(0).date();
+        int count = readings.size();
+        double sumX = 0, sumY = 0, sumXX = 0, sumXY = 0;
+        for (WeighIn weighIn : readings) {
+            double daysFromStart = ChronoUnit.DAYS.between(firstDate, weighIn.date());
+            sumX += daysFromStart;
+            sumY += weighIn.weight();
+            sumXX += daysFromStart * daysFromStart;
+            sumXY += daysFromStart * weighIn.weight();
         }
-        double slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
-        return new double[]{slope, (sy - slope * sx) / n};
+        double slope = (count * sumXY - sumX * sumY) / (count * sumXX - sumX * sumX);
+        return new double[] {slope, (sumY - slope * sumX) / count};
     }
 
-    private static double round2(double v) {
-        return Math.round(v * 100) / 100.0;
+    private static double round2(double value) {
+        return Math.round(value * 100) / 100.0;
     }
 
-    private static String signed(double v) {
-        return (v >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", v);
+    private static String signed(double value) {
+        return (value >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", value);
     }
 
-    private static String fmt(LocalDate d) {
-        return d.format(DateTimeFormatter.ofPattern("d MMM"));
+    private static String fmt(LocalDate date) {
+        return date.format(DateTimeFormatter.ofPattern("d MMM"));
     }
 }

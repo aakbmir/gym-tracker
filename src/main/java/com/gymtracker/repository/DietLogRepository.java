@@ -1,13 +1,12 @@
 package com.gymtracker.repository;
 
 import com.gymtracker.entity.DietLogEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 public interface DietLogRepository extends JpaRepository<DietLogEntity, Integer> {
 
@@ -18,7 +17,8 @@ public interface DietLogRepository extends JpaRepository<DietLogEntity, Integer>
 
     Optional<DietLogEntity> findFirstByOrderByLogDateAsc();
 
-    @Query("""
+    @Query(
+            """
             select new com.gymtracker.repository.DietLogRepository$DayTotal(
                 l.logDate, sum(l.calories), sum(l.protein), sum(l.carbs), sum(l.fat), count(l))
             from DietLogEntity l where l.logDate between :from and :to group by l.logDate order by l.logDate""")

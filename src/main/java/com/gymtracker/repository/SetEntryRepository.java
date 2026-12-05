@@ -2,12 +2,11 @@ package com.gymtracker.repository;
 
 import com.gymtracker.entity.SetEntryEntity;
 import com.gymtracker.model.BodyPart;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-
-import java.time.LocalDate;
-import java.util.List;
 
 public interface SetEntryRepository extends JpaRepository<SetEntryEntity, Integer> {
 
@@ -23,7 +22,8 @@ public interface SetEntryRepository extends JpaRepository<SetEntryEntity, Intege
     @Query("select s from SetEntryEntity s join fetch s.exercise e where e.bodyPart = :part")
     List<SetEntryEntity> findForBodyPart(BodyPart part);
 
-    @Query("""
+    @Query(
+            """
             select s from SetEntryEntity s join fetch s.exercise e
             where s.workoutDate = :date order by e.position, e.id, s.setNumber""")
     List<SetEntryEntity> findForDate(LocalDate date);
@@ -32,12 +32,14 @@ public interface SetEntryRepository extends JpaRepository<SetEntryEntity, Intege
     @Query("delete from SetEntryEntity s where s.exercise.id = :exerciseId and s.workoutDate = :date")
     int deleteSession(Integer exerciseId, LocalDate date);
 
-    @Query("""
+    @Query(
+            """
             select distinct new com.gymtracker.repository.SetEntryRepository$DatePart(s.workoutDate, e.bodyPart)
             from SetEntryEntity s join s.exercise e where s.workoutDate between :from and :to""")
     List<DatePart> trainedParts(LocalDate from, LocalDate to);
 
-    @Query("""
+    @Query(
+            """
             select new com.gymtracker.repository.SetEntryRepository$PartDate(e.bodyPart, max(s.workoutDate))
             from SetEntryEntity s join s.exercise e group by e.bodyPart""")
     List<PartDate> lastTrainedByPart();

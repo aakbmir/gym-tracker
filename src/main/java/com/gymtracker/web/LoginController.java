@@ -9,10 +9,14 @@ import org.springframework.web.bind.annotation.ResponseBody;
 public class LoginController {
 
     @GetMapping("/login")
-    public String login() { return "login"; }
+    public String login() {
+        return "login";
+    }
 
     /** Fly.io health check; deliberately does not touch the database. */
     @GetMapping("/health")
     @ResponseBody
-    public ResponseEntity<String> health() { return ResponseEntity.ok("ok"); }
+    public ResponseEntity<String> health() {
+        return ResponseEntity.ok("ok");
+    }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 public record WorkoutSession(LocalDate date, List<SetEntry> sets) {
 
     public double totalVolume() {
-        return sets.stream().mapToDouble(s -> s.reps() * s.weight()).sum();
+        return sets.stream().mapToDouble(set -> set.reps() * set.weight()).sum();
     }
 
     public double topWeight() {
@@ -17,7 +17,11 @@ public record WorkoutSession(LocalDate date, List<SetEntry> sets) {
     /** Reps performed with the heaviest weight of the session. */
     public int repsAtTopWeight() {
         double top = topWeight();
-        return sets.stream().filter(s -> s.weight() == top).mapToInt(SetEntry::reps).max().orElse(0);
+        return sets.stream()
+                .filter(set -> set.weight() == top)
+                .mapToInt(SetEntry::reps)
+                .max()
+                .orElse(0);
     }
 
     public int totalReps() {
@@ -25,8 +29,10 @@ public record WorkoutSession(LocalDate date, List<SetEntry> sets) {
     }
 
     public String notes() {
-        return sets.stream().map(SetEntry::notes)
-                .filter(n -> n != null && !n.isBlank())
-                .findFirst().orElse("");
+        return sets.stream()
+                .map(SetEntry::notes)
+                .filter(note -> note != null && !note.isBlank())
+                .findFirst()
+                .orElse("");
     }
 }

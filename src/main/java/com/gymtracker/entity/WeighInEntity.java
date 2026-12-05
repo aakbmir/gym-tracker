@@ -2,9 +2,8 @@ package com.gymtracker.entity;
 
 import com.gymtracker.model.WeighIn;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
+import lombok.*;
 
 /** One weekly body-weight reading (table weigh_in). */
 @Entity

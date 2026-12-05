@@ -1,9 +1,8 @@
 package com.gymtracker.entity;
 
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
+import lombok.*;
 
 /** An exercise picked for a day's workout, with its done tick (table workout_plan). */
 @Entity

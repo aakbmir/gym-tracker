@@ -4,14 +4,13 @@ import com.gymtracker.model.DietDay;
 import com.gymtracker.model.DietDayTotal;
 import com.gymtracker.service.DietService;
 import com.gymtracker.service.WeightService;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
 
 /** "Diet History": total calories and macros eaten each day, against the plan. */
 @Controller
@@ -26,14 +25,15 @@ public class DietHistoryController {
         this.diet = diet;
     }
 
-    public record WeekSummary(LocalDate start, int days, int avgCalories, long avgProtein, long avgCarbs, long avgFat, int percent) {}
+    public record WeekSummary(
+            LocalDate start, int days, int avgCalories, long avgProtein, long avgCarbs, long avgFat, int percent) {}
 
     @GetMapping("/diet/history")
     public String history(@RequestParam(defaultValue = "30") int range, Model model) {
-        int r = RANGES.contains(range) ? range : 30;
+        int rangeDays = RANGES.contains(range) ? range : 30;
         LocalDate today = LocalDate.now();
-        LocalDate from = today.minusDays(r == 0 ? 6 : r - 1);
-        if (r == 0) {
+        LocalDate from = today.minusDays(rangeDays == 0 ? 6 : rangeDays - 1);
+        if (rangeDays == 0) {
             LocalDate first = diet.firstLogDate().orElse(today);
             if (first.isBefore(from)) from = first;
         }
@@ -42,42 +42,57 @@ public class DietHistoryController {
         int planned = plan.plannedCalories();
 
         int logged = days.size();
-        double avgKcal = days.stream().mapToInt(DietDayTotal::calories).average().orElse(0);
-        double avgProtein = days.stream().mapToDouble(DietDayTotal::protein).average().orElse(0);
-        long onPlan = days.stream().filter(d -> Math.abs(d.percentOf(planned) - 100) <= 10).count();
+        double avgKcal =
+                days.stream().mapToInt(DietDayTotal::calories).average().orElse(0);
+        double avgProtein =
+                days.stream().mapToDouble(DietDayTotal::protein).average().orElse(0);
+        long onPlan = days.stream()
+                .filter(day -> Math.abs(day.percentOf(planned) - 100) <= 10)
+                .count();
 
         // Week by week (Monday start), newest first.
         Map<LocalDate, List<DietDayTotal>> byWeek = new TreeMap<>(Comparator.reverseOrder());
-        for (DietDayTotal d : days) byWeek.computeIfAbsent(WeightService.weekStart(d.date()), k -> new ArrayList<>()).add(d);
+        for (DietDayTotal day : days)
+            byWeek.computeIfAbsent(WeightService.weekStart(day.date()), week -> new ArrayList<>())
+                    .add(day);
         List<WeekSummary> weeks = new ArrayList<>();
         byWeek.forEach((start, list) -> {
-            int avg = (int) Math.round(list.stream().mapToInt(DietDayTotal::calories).average().orElse(0));
-            double p = list.stream().mapToDouble(DietDayTotal::protein).average().orElse(0);
-            double c = list.stream().mapToDouble(DietDayTotal::carbs).average().orElse(0);
-            double f = list.stream().mapToDouble(DietDayTotal::fat).average().orElse(0);
-            weeks.add(new WeekSummary(start, list.size(), avg, Math.round(p), Math.round(c), Math.round(f),
+            int avg = (int) Math.round(
+                    list.stream().mapToInt(DietDayTotal::calories).average().orElse(0));
+            double protein =
+                    list.stream().mapToDouble(DietDayTotal::protein).average().orElse(0);
+            double carbs =
+                    list.stream().mapToDouble(DietDayTotal::carbs).average().orElse(0);
+            double fat = list.stream().mapToDouble(DietDayTotal::fat).average().orElse(0);
+            weeks.add(new WeekSummary(
+                    start,
+                    list.size(),
+                    avg,
+                    Math.round(protein),
+                    Math.round(carbs),
+                    Math.round(fat),
                     planned == 0 ? 0 : Math.round(avg * 100f / planned)));
         });
 
         List<Map<String, Object>> chart = new ArrayList<>();
         Map<LocalDate, DietDayTotal> byDate = new HashMap<>();
-        days.forEach(d -> byDate.put(d.date(), d));
-        for (LocalDate d = from; !d.isAfter(today); d = d.plusDays(1)) {
-            DietDayTotal t = byDate.get(d);
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("date", d.toString());
-            m.put("kcal", t == null ? null : t.calories());
-            if (t != null) {
-                m.put("protein", Math.round(t.protein()));
-                m.put("carbs", Math.round(t.carbs()));
-                m.put("fat", Math.round(t.fat()));
+        days.forEach(day -> byDate.put(day.date(), day));
+        for (LocalDate date = from; !date.isAfter(today); date = date.plusDays(1)) {
+            DietDayTotal dayTotal = byDate.get(date);
+            Map<String, Object> point = new LinkedHashMap<>();
+            point.put("date", date.toString());
+            point.put("kcal", dayTotal == null ? null : dayTotal.calories());
+            if (dayTotal != null) {
+                point.put("protein", Math.round(dayTotal.protein()));
+                point.put("carbs", Math.round(dayTotal.carbs()));
+                point.put("fat", Math.round(dayTotal.fat()));
             }
-            chart.add(m);
+            chart.add(point);
         }
 
         List<DietDayTotal> newestFirst = new ArrayList<>(days);
         Collections.reverse(newestFirst);
-        model.addAttribute("range", r);
+        model.addAttribute("range", rangeDays);
         model.addAttribute("ranges", RANGES);
         model.addAttribute("from", from);
         model.addAttribute("spanDays", ChronoUnit.DAYS.between(from, today) + 1);
