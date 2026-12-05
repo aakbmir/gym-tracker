@@ -50,6 +50,7 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 4px; 
 .dot.all { background: transparent; border: 1.5px solid currentColor; }
 .sub-nav { margin: 2px 0 8px 18px; border-left: 1px solid rgba(255,255,255,.1); padding-left: 8px; }
 .sub-link { display: flex; align-items: center; gap: 9px; padding: 5px 10px; border-radius: 7px; font-size: 14px; }
+.sub-link > svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; flex-shrink: 0; }
 .sub-link:hover { background: rgba(255,255,255,.06); color: #fff; }
 .sub-link.active { background: rgba(255,255,255,.1); color: #fff; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; flex-shrink: 0; }

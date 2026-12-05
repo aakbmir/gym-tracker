@@ -46,13 +46,19 @@
            th:classappend="${#strings.startsWith(cp, '/calendar') or #strings.startsWith(cp, '/day')} ? 'active'">
             <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
 
-        <a th:href="@{/weight}" class="nav-link" th:classappend="${cp == '/weight'} ? 'active'">
-            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/></svg>Body Weight</a>
-
-        <a th:href="@{/diet}" class="nav-link" th:classappend="${cp == '/diet'} ? 'active'">
-            <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Diet Today</a>
-        <a th:href="@{/diet/plan}" class="nav-link" th:classappend="${cp == '/diet/plan'} ? 'active'">
-            <svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8zM9 4v4H5M9 13h6M9 17h6"/></svg>Diet Plan</a>
+        <details class="nav-group">
+            <summary class="nav-link" th:classappend="${cp == '/weight' or #strings.startsWith(cp, '/diet')} ? 'active'">
+                <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Diet &amp; Weight
+                <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="sub-nav">
+                <a th:href="@{/diet}" class="sub-link" th:classappend="${cp == '/diet'} ? 'active'">
+                    <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg><span>Diet Today</span></a>
+                <a th:href="@{/diet/plan}" class="sub-link" th:classappend="${cp == '/diet/plan'} ? 'active'">
+                    <svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8zM9 4v4H5M9 13h6M9 17h6"/></svg><span>Diet Plan</span></a>
+                <a th:href="@{/weight}" class="sub-link" th:classappend="${cp == '/weight'} ? 'active'">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/></svg><span>Body Weight</span></a>
+            </div>
+        </details>
     </nav>
     <div class="sidebar-foot">
         <a th:href="@{/export}" class="backup-link">⤓ Download backup (.xlsx)</a>
