@@ -300,6 +300,20 @@ class GymTrackerApplicationTests {
     }
 
     @Test
+    void dashboardShowsWhatWasTrainedToday() throws Exception {
+        int curl = workouts.exercises(BodyPart.BICEPS).get(0).id();
+        String today = LocalDate.now().toString();
+        mvc.perform(post("/track/biceps/" + curl).param("date", today)
+                .param("reps", "10").param("weight", "15")).andExpect(status().is3xxRedirection());
+        try {
+            mvc.perform(get("/")).andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
+                    "(?s).*<h2 class=\"plan-title\">Biceps</h2>.*")));
+        } finally {
+            mvc.perform(post("/track/biceps/" + curl + "/delete-session").param("date", today));
+        }
+    }
+
+    @Test
     void leanBulkPlanIsLoaded() throws Exception {
         var day = diet.day(LocalDate.of(2026, 1, 5));
         assertThat(day.plannedCalories()).isEqualTo(2663);
@@ -308,7 +322,8 @@ class GymTrackerApplicationTests {
         assertThat(day.plannedFat()).isEqualTo(73);
         assertThat(workouts.exercises(BodyPart.CHEST)).hasSize(15);
         assertThat(workouts.exercises(BodyPart.SHOULDERS)).hasSize(16);
-        mvc.perform(get("/")).andExpect(content().string(containsString("Today&#39;s session")));
+        mvc.perform(get("/")).andExpect(content().string(containsString("Today&#39;s training")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Today&#39;s session"))));
         mvc.perform(get("/track")).andExpect(content().string(containsString("week-strip")));
     }
 

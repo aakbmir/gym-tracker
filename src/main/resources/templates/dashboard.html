@@ -14,7 +14,28 @@
             <a class="btn primary" th:href="@{/track}">Start workout</a>
         </header>
 
-        <section th:replace="~{fragments/layout :: todayPlan}"></section>
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <p class="eyebrow" th:text="'Today\'s training · ' + ${#temporals.format(today, 'EEEE')}">Today's training · Saturday</p>
+                    <h2 class="plan-title" th:text="${todayWorkout.isEmpty()} ? 'Nothing logged yet'
+                        : ${#strings.listJoin(todayWorkout.keySet().![displayName], ' + ')}">Biceps</h2>
+                </div>
+                <a class="link" th:href="@{/day/{d}(d=${today})}">Open day view →</a>
+            </div>
+            <p class="muted" th:if="${todayWorkout.isEmpty()}">Nothing logged yet today. Pick a body part below to get started.</p>
+            <div class="day-parts" th:unless="${todayWorkout.isEmpty()}">
+                <div th:each="e : ${todayWorkout}" class="day-part" th:style="'--c:' + ${e.key.color}">
+                    <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span></h3>
+                    <ul class="plain">
+                        <li th:each="x : ${e.value}">
+                            <b th:text="${x.key}">Bench press</b>
+                            <span class="muted" th:text="${x.value.sets().size()} + ' sets · top ' + ${@fmt.num(x.value.topWeight())} + ' kg'"></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
 
         <section class="stats">
             <div class="stat">
@@ -44,24 +65,6 @@
             </a>
         </section>
 
-        <section class="card">
-            <div class="card-head">
-                <h2>Today's training</h2>
-                <a class="link" th:href="@{/day/{d}(d=${today})}">Open day view →</a>
-            </div>
-            <p class="muted" th:if="${todayWorkout.isEmpty()}">Nothing logged yet today. Pick a body part below to get started.</p>
-            <div class="day-parts" th:unless="${todayWorkout.isEmpty()}">
-                <div th:each="e : ${todayWorkout}" class="day-part" th:style="'--c:' + ${e.key.color}">
-                    <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span></h3>
-                    <ul class="plain">
-                        <li th:each="x : ${e.value}">
-                            <b th:text="${x.key}">Bench press</b>
-                            <span class="muted" th:text="${x.value.sets().size()} + ' sets · top ' + ${@fmt.num(x.value.topWeight())} + ' kg'"></span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
 
         <section>
             <h2 class="section-title">What are you training?</h2>
