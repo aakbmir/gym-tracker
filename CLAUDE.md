@@ -8,3 +8,4 @@
 - `data/gymtracker.mv.db` is the user's real local data: never delete it; use a temp `SPRING_DATASOURCE_URL` when experimenting.
 - Sidebar lives in `templates/fragments/layout.html`; add new features there.
 - Deploy: Render (`render.yaml`, Docker) is the main target; Fly.io (`fly.toml`) also works. `config/DatabaseUrlEnvironmentPostProcessor` turns `DATABASE_URL` (postgres://) into Spring datasource settings. `config/SecurityConfig` enables a single-user login when `GYMTRACKER_PASSWORD` is set and refuses to start on Render (`RENDER`) or Fly (`FLY_APP_NAME`) without one. JS POSTs must send the CSRF token (`withCsrf` in app.js); forms using `th:action` get it automatically.
+- Diet calories come from `service/NutritionService` + `nutrition/foods.csv` (per 100 g; units piece/slice/scoop/tbsp/tsp/cup in grams; optional cooked variant). Forms send `manual=true` to skip the calculation. Editing a plan item without changing food/quantity keeps its stored numbers.

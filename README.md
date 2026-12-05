@@ -81,6 +81,7 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 ## Features
 
+- **Automatic calories**: on Diet Plan and Diet Today you type the food and quantity ("Chicken breast 200 g", "3 eggs", "whey 1 scoop, oats 50 g") and kcal, protein, carbs and fat are worked out from the built-in table `src/main/resources/nutrition/foods.csv` (per 100 g, raw/dry unless you write "cooked"). Add a line there to teach it a new food; for packaged food it doesn't know, tick *Enter calories myself*.
 - **Today's Workout**: in Track Workout tick the exercises you'll do press *Start workout*, then work through only those — tick each one done (logging sets ticks it automatically) and watch the progress bar.
 
 | Sidebar item | What it does |

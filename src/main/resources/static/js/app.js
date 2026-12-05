@@ -174,4 +174,60 @@
         });
     });
   });
+  // Diet forms: work out kcal and macros from food + quantity as you type.
+  document.querySelectorAll('[data-estimate-form]').forEach(function (form) {
+    var food = form.querySelector('[name=food]'), qty = form.querySelector('[name=quantity]');
+    var out = form.querySelector('[data-estimate]'), toggle = form.querySelector('[data-manual-toggle]');
+    var manual = form.querySelector('.manual-fields');
+    var timer, seq = 0, last = null;
+    var esc = function (t) { var d = document.createElement('span'); d.textContent = t; return d.innerHTML; };
+    var render = function (d) {
+      last = d;
+      if (toggle.checked) { out.innerHTML = '<span class="muted">Using the numbers you enter below.</span>'; return; }
+      if (!d || (!d.lines.length && !d.unknown.length)) {
+        out.innerHTML = '<span class="muted">Type a food and amount — calories are worked out for you.</span>'; return;
+      }
+      var html = '<b class="est-total">' + d.calories + ' kcal</b> <span class="muted">· P ' + d.protein + ' g · C ' + d.carbs + ' g · F ' + d.fat + ' g</span>';
+      if (d.lines.length > 1 || (d.lines.length && d.unknown.length)) {
+        html += '<span class="est-lines">' + d.lines.map(function (l) {
+          return esc(l.food) + ' ' + l.grams + ' g = ' + l.calories;
+        }).join(' · ') + '</span>';
+      }
+      if (d.unknown.length) {
+        html += '<span class="est-warn">Not recognised: ' + d.unknown.map(esc).join(', ') +
+          '. Try a common name with an amount (e.g. 150 g, 2 slices), or tick “Enter calories myself”.</span>';
+      }
+      out.innerHTML = html;
+      out.classList.toggle('incomplete', !d.complete);
+    };
+    var update = function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var mine = ++seq;
+        var params = new URLSearchParams({ food: food.value, quantity: qty.value });
+        fetch('/diet/estimate?' + params).then(function (r) { return r.json(); })
+          .then(function (d) { if (mine === seq) render(d); }).catch(function () {});
+      }, 250);
+    };
+    food.addEventListener('input', update);
+    qty.addEventListener('input', update);
+    toggle.addEventListener('change', function () {
+      manual.classList.toggle('hidden', !toggle.checked);
+      if (toggle.checked && last && last.complete) {
+        manual.querySelector('[name=calories]').value = last.calories;
+        manual.querySelector('[name=protein]').value = last.protein;
+        manual.querySelector('[name=carbs]').value = last.carbs;
+        manual.querySelector('[name=fat]').value = last.fat;
+      }
+      render(last);
+    });
+    form.addEventListener('submit', function (e) {
+      if (!toggle.checked && last && !last.complete && (food.value || qty.value)) {
+        e.preventDefault();
+        out.classList.add('shake');
+        setTimeout(function () { out.classList.remove('shake'); }, 400);
+      }
+    });
+    if (food.value || qty.value) update();
+  });
 })();

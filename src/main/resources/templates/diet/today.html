@@ -72,14 +72,19 @@
                         </form></span>
                 </li>
             </ul>
-            <form method="post" th:action="@{/diet/extra}" class="form-row">
+            <form method="post" th:action="@{/diet/extra}" class="form-row" data-estimate-form>
                 <input type="hidden" name="date" th:value="${date}">
                 <label>Meal<input name="meal" list="meal-list" placeholder="Snack"></label>
-                <label class="grow">Food<input name="food" required placeholder="e.g. Protein bar"></label>
-                <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
-                <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
-                <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
-                <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" value="0"></label>
+                <label class="grow">Food<input name="food" required placeholder="e.g. Greek yogurt"></label>
+                <label class="grow">Quantity<input name="quantity" placeholder="e.g. 200 g, 2 slices, 1 scoop"></label>
+                <div class="estimate" data-estimate><span class="muted">Type a food and amount — calories are worked out for you.</span></div>
+                <label class="inline manual-toggle"><input type="checkbox" name="manual" value="true" data-manual-toggle> Enter calories myself</label>
+                <div class="manual-fields hidden">
+                    <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
+                    <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
+                    <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
+                    <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" value="0"></label>
+                </div>
                 <button class="btn primary" type="submit">Add</button>
             </form>
             <datalist id="meal-list"><option th:each="m : ${meals}" th:value="${m.key}"></option><option>Snack</option></datalist>

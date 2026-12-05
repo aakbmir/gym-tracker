@@ -120,6 +120,48 @@ class GymTrackerApplicationTests {
     }
 
     @Test
+    void dietCaloriesAreWorkedOutFromFoodAndQuantity() throws Exception {
+        mvc.perform(get("/diet/estimate").param("food", "Chicken breast").param("quantity", "200 g"))
+                .andExpect(jsonPath("$.calories").value(240)).andExpect(jsonPath("$.complete").value(true));
+
+        mvc.perform(post("/diet/plan").param("meal", "Snack").param("food", "Greek yogurt & honey")
+                        .param("quantity", "Greek yogurt 200 g, honey 1 tbsp"))
+                .andExpect(flash().attribute("flash", containsString("210 kcal")));
+        var added = diet.plan().stream().filter(i -> i.food().equals("Greek yogurt & honey")).findFirst().orElseThrow();
+        assertThat(added.calories()).isEqualTo(210);          // 146 + 64
+        assertThat(added.protein()).isEqualTo(19.9);
+
+        // Unknown food is not saved with 0 kcal.
+        int before = diet.plan().size();
+        mvc.perform(post("/diet/plan").param("meal", "Snack").param("food", "Mystery bar").param("quantity", ""))
+                .andExpect(flash().attribute("flash", containsString("Couldn't work out")));
+        assertThat(diet.plan()).hasSize(before);
+        // ...unless the numbers are entered by hand.
+        mvc.perform(post("/diet/plan").param("meal", "Snack").param("food", "Mystery bar").param("manual", "true")
+                .param("calories", "230").param("protein", "20").param("carbs", "22").param("fat", "8"));
+        assertThat(diet.plan().stream().filter(i -> i.food().equals("Mystery bar")).findFirst().orElseThrow().calories()).isEqualTo(230);
+
+        // Editing only the meal keeps the plan's own numbers; changing the quantity recalculates.
+        var banana = diet.plan().get(0);
+        mvc.perform(post("/diet/plan/" + banana.id()).param("meal", "Early").param("food", banana.food()).param("quantity", banana.quantity()));
+        assertThat(diet.plan().get(0).calories()).isEqualTo(banana.calories());
+        mvc.perform(post("/diet/plan/" + banana.id()).param("meal", "Early").param("food", banana.food()).param("quantity", "Banana 240 g, water with 5 g creatine"));
+        assertThat(diet.plan().get(0).calories()).isEqualTo(214);
+
+        // Off-plan food on Diet Today.
+        LocalDate day = LocalDate.of(2026, 2, 3);
+        mvc.perform(post("/diet/extra").param("date", day.toString()).param("meal", "Snack").param("food", "Eggs").param("quantity", "2"))
+                .andExpect(flash().attribute("flash", containsString("143 kcal")));
+        assertThat(diet.day(day).extras()).anyMatch(e -> e.food().equals("Eggs (2)") && e.calories() == 143);
+
+        // Put the shared plan back the way the other tests expect it.
+        diet.plan().stream().filter(i -> i.food().equals("Mystery bar") || i.food().equals("Greek yogurt & honey"))
+                .forEach(i -> diet.deleteItem(i.id()));
+        diet.updateItem(banana.id(), new com.gymtracker.model.DietItemForm(banana.meal(), banana.food(), banana.quantity(),
+                banana.calories(), banana.protein(), banana.carbs(), banana.fat(), true));
+    }
+
+    @Test
     void onlyTheBodyPartsYouPickAreSelected() throws Exception {
         String curl = workouts.exercises(BodyPart.BICEPS).get(0).name();
         String row = workouts.exercises(BodyPart.BACK).get(0).name();
@@ -239,7 +281,7 @@ class GymTrackerApplicationTests {
                         .param("itemId", String.valueOf(plan.get(1).id())).param("taken", "true"))
                 .andExpect(jsonPath("$.consumedCalories").value(plan.get(0).calories() + plan.get(1).calories()));
         mvc.perform(post("/diet/extra").param("date", d.toString()).param("food", "Protein bar")
-                .param("calories", "200").param("carbs", "20"));
+                .param("manual", "true").param("calories", "200").param("carbs", "20"));
         assertThat(diet.day(d).consumedCarbs()).isEqualTo(plan.get(0).carbs() + plan.get(1).carbs() + 20);
         assertThat(diet.day(d).consumedCalories()).isEqualTo(plan.get(0).calories() + plan.get(1).calories() + 200);
 
