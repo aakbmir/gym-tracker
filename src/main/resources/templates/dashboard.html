@@ -36,7 +36,7 @@
             </div>
         </section>
 
-        <section class="period" th:each="pr : ${ {week, month} }">
+        <section class="card period" th:each="pr : ${ {week, month} }">
             <div class="period-head">
                 <h2 th:text="${pr.title()}">This week</h2>
                 <span class="muted small" th:text="'Last ' + ${pr.days()} + ' days · ' + ${@fmt.shortDate(pr.from())} + ' – today'">Last 7 days</span>
