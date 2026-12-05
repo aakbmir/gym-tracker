@@ -26,12 +26,6 @@ public class DietHistoryController {
         this.diet = diet;
     }
 
-    /** One square of the calendar; {@code total} is null when nothing was logged. */
-    public record CalendarDay(LocalDate date, DietDayTotal total, boolean inMonth, boolean inRange, boolean today) {}
-
-    /** One month of the calendar, as Monday-to-Sunday weeks. */
-    public record CalendarMonth(LocalDate first, List<List<CalendarDay>> weeks) {}
-
     public record WeekSummary(LocalDate start, int days, int avgCalories, double avgProtein, int percent) {}
 
     @GetMapping("/diet/history")
@@ -80,7 +74,6 @@ public class DietHistoryController {
 
         List<DietDayTotal> newestFirst = new ArrayList<>(days);
         Collections.reverse(newestFirst);
-        model.addAttribute("months", calendar(from, today, byDate));
         model.addAttribute("range", r);
         model.addAttribute("ranges", RANGES);
         model.addAttribute("from", from);
@@ -95,26 +88,5 @@ public class DietHistoryController {
         model.addAttribute("onPlan", onPlan);
         model.addAttribute("chartData", Map.of("days", chart, "planned", planned));
         return "diet/history";
-    }
-
-    /** Month grids from {@code from} to {@code today}, newest month first; weeks wholly outside the range are left out. */
-    public static List<CalendarMonth> calendar(LocalDate from, LocalDate today, Map<LocalDate, DietDayTotal> byDate) {
-        List<CalendarMonth> months = new ArrayList<>();
-        for (LocalDate m = today.withDayOfMonth(1); !m.isBefore(from.withDayOfMonth(1)); m = m.minusMonths(1)) {
-            LocalDate last = m.withDayOfMonth(m.lengthOfMonth());
-            List<List<CalendarDay>> weeks = new ArrayList<>();
-            for (LocalDate w = WeightService.weekStart(m); !w.isAfter(last); w = w.plusWeeks(1)) {
-                List<CalendarDay> week = new ArrayList<>(7);
-                for (int i = 0; i < 7; i++) {
-                    LocalDate d = w.plusDays(i);
-                    boolean inRange = !d.isBefore(from) && !d.isAfter(today);
-                    week.add(new CalendarDay(d, inRange ? byDate.get(d) : null,
-                            d.getMonth() == m.getMonth(), inRange, d.equals(today)));
-                }
-                if (week.stream().anyMatch(CalendarDay::inRange)) weeks.add(week); // skip empty future/past rows
-            }
-            months.add(new CalendarMonth(m, weeks));
-        }
-        return months;
     }
 }

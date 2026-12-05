@@ -81,7 +81,7 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 ## Features
 
-- **Diet History** (Diet & Weight → Diet History): total kcal and macros you ate each day vs the plan — bar chart with the plan line, averages, days on plan (±10%), a week-by-week table and a compact month calendar (each day: kcal, % of plan colour-coded, P/C/F; tap to open the day); 7 / 30 / 90 days / all.
+- **Diet History** (Diet & Weight → Diet History): total kcal and macros you ate each day vs the plan — bar chart with the plan line, averages, days on plan (±10%), week-by-week and day-by-day tables (date, kcal with % of plan, protein, carbs, fat; tap a date to open it); 7 / 30 / 90 days / all.
 - **Diet Today, food by food**: each meal lists its foods separately ("3 eggs (150 g)", "Oats 50 g", "Whey 1 scoop") — tick the ones you ate, use ✎ to change the amount just for that day (e.g. 2 eggs; recalculated, plan untouched), and "+ Add food to this meal" for anything else.
 - **Automatic calories**: on Diet Plan and Diet Today you type the food and quantity ("Chicken breast 200 g", "3 eggs", "whey 1 scoop, oats 50 g") and kcal, protein, carbs and fat are worked out from the built-in table `src/main/resources/nutrition/foods.csv` (per 100 g, raw/dry unless you write "cooked"). Add a line there to teach it a new food; for packaged food it doesn't know, tick *Enter calories myself*.
 - **Today's Workout**: in Track Workout tick the exercises you'll do press *Start workout*, then work through only those — tick each one done (logging sets ticks it automatically) and watch the progress bar.

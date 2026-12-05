@@ -233,21 +233,8 @@ class GymTrackerApplicationTests {
                 .andExpect(content().string(containsString(String.format("%,d", 2300))))
                 .andExpect(content().string(containsString(String.valueOf(day1))))
                 .andExpect(content().string(containsString("Week by week")))
-                .andExpect(content().string(containsString("class=\"diet-cal\"")))
+                .andExpect(content().string(containsString("class=\"table day-table\"")))
                 .andExpect(content().string(containsString("/diet?date=" + d2)));
-    }
-
-    @Test
-    void dietCalendarCoversEveryMonthInRange() {
-        var months = com.gymtracker.web.DietHistoryController.calendar(
-                LocalDate.of(2026, 10, 20), LocalDate.of(2026, 12, 5), java.util.Map.of());
-        assertThat(months).extracting(m -> m.first())
-                .containsExactly(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 10, 1));
-        assertThat(months.get(0).weeks()).allSatisfy(w -> assertThat(w).hasSize(7));
-        var dec5 = months.get(0).weeks().stream().flatMap(java.util.List::stream)
-                .filter(c -> c.date().equals(LocalDate.of(2026, 12, 5))).findFirst().orElseThrow();
-        assertThat(dec5.today()).isTrue();
-        assertThat(dec5.inRange()).isTrue();
     }
 
     @Test
