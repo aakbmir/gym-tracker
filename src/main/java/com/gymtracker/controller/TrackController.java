@@ -139,13 +139,15 @@ public class TrackController {
                 .filter(set -> set.reps() != null || set.weight() != null)
                 .count();
         if (saved > 0) plans.markCompleted(date, id);
+        String exerciseName = service.exercise(bodyPart, id).name();
         redirect.addFlashAttribute(
                 "flash",
                 saved == 0
-                        ? "Cleared the log for this day."
-                        : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " for " + date
-                                + ". Marked done in that day's workout.");
-        return "redirect:/track/" + bodyPart.getSlug() + "/" + id + "?date=" + date;
+                        ? "Cleared the log of " + exerciseName + "."
+                        : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " of " + exerciseName
+                                + " — marked done.");
+        // Back to that day's workout, ready for the next exercise.
+        return date.equals(LocalDate.now()) ? "redirect:/today" : "redirect:/today?date=" + date;
     }
 
     @PostMapping("/{part}/{id}/delete-session")
