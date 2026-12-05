@@ -3,10 +3,18 @@ package com.gymtracker.entity;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 /** An exercise picked for a day's workout, with its done tick (table workout_plan). */
 @Entity
-@Table(name = "workout_plan")
+@Table(
+        name = "workout_plan",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "workout_plan_plan_date_exercise_id_key",
+                        columnNames = {"plan_date", "exercise_id"}),
+        indexes = @Index(name = "idx_workout_plan_date", columnList = "plan_date"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,6 +31,7 @@ public class WorkoutPlanEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "exercise_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private ExerciseEntity exercise;
 
     @Column(nullable = false)

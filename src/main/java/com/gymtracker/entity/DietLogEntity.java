@@ -10,7 +10,7 @@ import lombok.*;
  * {@code component} which food of it (null = the whole item, older logs). Values are copied so plan edits keep history.
  */
 @Entity
-@Table(name = "diet_log")
+@Table(name = "diet_log", indexes = @Index(name = "idx_diet_log_date", columnList = "log_date"))
 @Getter
 @Setter
 @NoArgsConstructor

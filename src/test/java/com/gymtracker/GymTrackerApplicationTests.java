@@ -31,7 +31,7 @@ class GymTrackerApplicationTests {
                 "spring.datasource.url",
                 () -> postgresUrl != null
                         ? postgresUrl
-                        : "jdbc:h2:mem:app;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
+                        : "jdbc:h2:mem:app;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS gym");
         if (postgresUrl != null)
             registry.add("spring.datasource.username", () -> System.getProperty("test.pg.user", "postgres"));
     }

@@ -6,5 +6,5 @@
 DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require
 DB_USERNAME=<user>
 DB_PASSWORD=<password>
-# Own schema for the gym tracker's tables (needed if the database is shared with another app).
-DB_SCHEMA=gym
+# The tables go in schema "gym" (default). Only set DB_SCHEMA to use another name.
+#DB_SCHEMA=gym

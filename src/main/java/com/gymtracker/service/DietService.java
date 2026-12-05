@@ -358,6 +358,7 @@ public class DietService {
     /** Removes the item from the plan; days it was ticked keep their calories (as off-plan food). */
     @Transactional
     public void deleteItem(int id) {
+        logs.detachItem(id);
         items.deleteById(id);
     }
 

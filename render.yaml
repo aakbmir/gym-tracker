@@ -15,8 +15,6 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: DB_SCHEMA    # e.g. gym: the app's own schema, so it can share a database with another app
-        sync: false
       - key: GYMTRACKER_USERNAME
         sync: false
       - key: GYMTRACKER_PASSWORD

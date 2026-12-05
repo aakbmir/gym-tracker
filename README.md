@@ -27,14 +27,15 @@ To build a standalone jar for hosting: `./mvnw package` → `target/gym-tracker-
 | Where | Configuration |
 |---|---|
 | Your computer (default) | Embedded H2 database file `data/gymtracker.mv.db`. Nothing to set up. Not committed to git. |
-| PostgreSQL | Set `DB_URL=jdbc:postgresql://host:5432/dbname?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, and optionally `DB_SCHEMA` (e.g. `gym`, to keep the tables in their own schema when the database is shared with another app). |
+| PostgreSQL | Set `DB_URL=jdbc:postgresql://host:5432/dbname?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, and optionally `DB_SCHEMA` (default `gym`). |
 
 Set these as environment variables (Render) or, on your computer, in `config/application.properties`
 (copy `config/application.properties.example`; the file is git-ignored, so the password stays off GitHub).
 
-The schema is created and upgraded automatically by Flyway (`src/main/resources/db/migration`).
-On a new, empty database migration `V5__starter_data.sql` adds the lean-bulk exercise library (with the
-leg-day warm-ups and stretches) and diet plan. It only fills empty tables, so existing data is never touched.
+All tables live in their own schema, `gym` (change it with `DB_SCHEMA`), so the database can be shared with another app.
+Hibernate creates missing tables and columns from the entity classes at start-up (`ddl-auto=update`; it never drops anything).
+`src/main/resources/data.sql` then adds the lean-bulk exercise library (with the leg-day warm-ups and stretches) and diet
+plan, but only to empty tables, so existing data is never touched.
 
 | Table | Holds |
 |---|---|
@@ -52,14 +53,13 @@ The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app 
 **2. Create the service:** Render Dashboard → **New → Blueprint** → connect GitHub and pick `gym-tracker`. Render reads `render.yaml` and asks for:
 - `DB_URL`: `jdbc:postgresql://<host>/<database>?sslmode=require`
 - `DB_USERNAME`, `DB_PASSWORD`: the database user and password
-- `DB_SCHEMA`: `gym` (any name; keeps the tables apart if the database is shared)
 - `GYMTRACKER_USERNAME`: your login name
 - `GYMTRACKER_PASSWORD`: a long password
 
 **3.** Click **Apply**. The first build takes a few minutes. Your site is at `https://gym-tracker-xxxx.onrender.com`.
 
 Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
-On a fresh database the app starts with the starter exercise library and diet plan (migration V5).
+On a fresh database the app starts with the starter exercise library and diet plan (`data.sql`).
 To change the database later: service → **Environment** → edit the `DB_*` values → **Save, rebuild, and deploy**.
 
 Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a password the app stays open, which is fine on your own computer.
@@ -77,7 +77,7 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 | **Add Workouts** | One page per body part (Chest, Triceps, Back, Biceps, Shoulders, Legs, Glutes, Abs). Add, edit and delete exercises with equipment, target sets × reps and notes. |
 | **Track Workout** | Tap the body parts you're training — one, two or any mix; nothing is selected for you. Every exercise shows when you last did it and your top set. Open an exercise to see **last session set by set (reps + weight)**, your bests, full history, and log today's sets (pre-filled with last time's numbers). Any past date can be logged or edited. |
 | **Body Weight** | One weigh-in per week (same day, morning); a second reading in the same Mon–Sun week replaces the first, and the dashboard shows when it is due. The gain rate is a trend line through the last 4 weeks of readings. Shows a chart with the +0.15–0.35 kg/week target band, projections for 74–75 kg (1 Mar 2027) and 77 kg, and the advice from your rules: under 0.15 → add 10–15 g olive oil; 0.15–0.35 → no change; over 0.5 after week 2 → remove ~150 kcal; no gain in 4 weeks at ~2,900 kcal → see the GP. |
-| **Leg-day warm-ups & stretches** | Ordinary exercises: Legs A (Tue) under **Legs**, Legs B (Fri) under **Glutes**. Equipment "Warm-up" items sit at the top of the list, "Stretch" items at the bottom. (They used to be a separate Leg Day Checklist page; migration V4 moved them.) |
+| **Leg-day warm-ups & stretches** | Ordinary exercises: Legs A (Tue) under **Legs**, Legs B (Fri) under **Glutes**. Equipment "Warm-up" items sit at the top of the list, "Stretch" items at the bottom. |
 | **Calendar** | Month view: which body parts you trained each day and calories eaten. Tap today to open Today's Workout; tap any other day for that day's full breakdown. |
 | **Diet Today** | The meal plan grouped by meal with a tick box per item. Totals (calories, protein, % of plan) update as you tick. Add off-plan foods. Browse any date. |
 | **Diet Plan** | Add, edit and delete plan items (meal, food, quantity, kcal, protein). |
@@ -96,8 +96,7 @@ src/main/java/com/gymtracker/
   service/      WorkoutService, WorkoutPlanService, DietService, WeightService, NutritionService
   config/       SecurityConfig (login)
   storage/      ExcelStore — writes the Download backup .xlsx
-src/main/java/db/migration/      V4 (Java migration: leg-day checklist → exercises)
-src/main/resources/db/migration/ V1–V3 schema, V5 starter data
+src/main/resources/data.sql      starter exercise library and diet plan
   web/          Controllers + Fmt (template helpers)
 src/main/resources/templates/   Thymeleaf pages (fragments/layout.html holds the sidebar)
 src/main/resources/static/      app.css, app.js

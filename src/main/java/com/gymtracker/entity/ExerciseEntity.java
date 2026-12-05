@@ -7,7 +7,7 @@ import lombok.*;
 
 /** An exercise in a body part's library (table exercise). */
 @Entity
-@Table(name = "exercise")
+@Table(name = "exercise", indexes = @Index(name = "idx_exercise_part", columnList = "body_part, position"))
 @Getter
 @Setter
 @NoArgsConstructor

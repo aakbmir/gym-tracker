@@ -7,7 +7,9 @@ import lombok.*;
 
 /** One weekly body-weight reading (table weigh_in). */
 @Entity
-@Table(name = "weigh_in")
+@Table(
+        name = "weigh_in",
+        uniqueConstraints = @UniqueConstraint(name = "weigh_in_weigh_date_key", columnNames = "weigh_date"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,7 +21,7 @@ public class WeighInEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "weigh_date", nullable = false, unique = true)
+    @Column(name = "weigh_date", nullable = false)
     private LocalDate weighDate;
 
     @Column(nullable = false, columnDefinition = "numeric(6,2)")

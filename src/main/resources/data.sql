@@ -1,6 +1,6 @@
--- Starter content for a new, empty database: the lean-bulk exercise library (with the leg-day
--- warm-ups and stretches) and diet plan. Each insert only runs when its table is still empty, so a
--- database that already holds your data is left alone. Edit the content in the app, not here.
+-- Starter content, run at every start (spring.sql.init): the lean-bulk exercise library (with the leg-day
+-- warm-ups and stretches) and diet plan. Each insert only runs when its table is empty, so a database that
+-- already holds your data is left alone. Edit the content in the app, not here.
 
 insert into exercise (body_part, name, equipment, target_sets, target_reps, notes, position)
 select v.body_part, v.name, v.equipment, v.target_sets, v.target_reps, v.notes, v.position

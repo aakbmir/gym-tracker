@@ -24,6 +24,11 @@ public interface DietLogRepository extends JpaRepository<DietLogEntity, Integer>
             from DietLogEntity l where l.logDate between :from and :to group by l.logDate order by l.logDate""")
     List<DayTotal> totalsBetween(LocalDate from, LocalDate to);
 
+    /** Before a plan item is deleted: its logged foods stay in the history as off-plan food. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update DietLogEntity l set l.itemId = null where l.itemId = :itemId")
+    int detachItem(Integer itemId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from DietLogEntity l where l.logDate = :date and l.itemId = :itemId and l.component = :component")
     int deleteFood(LocalDate date, Integer itemId, Integer component);

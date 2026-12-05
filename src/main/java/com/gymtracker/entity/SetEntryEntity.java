@@ -4,10 +4,17 @@ import com.gymtracker.model.SetEntry;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 /** One performed set (table set_entry). */
 @Entity
-@Table(name = "set_entry")
+@Table(
+        name = "set_entry",
+        indexes = {
+            @Index(name = "idx_set_entry_exercise_date", columnList = "exercise_id, workout_date"),
+            @Index(name = "idx_set_entry_date", columnList = "workout_date")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +28,7 @@ public class SetEntryEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "exercise_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE) // deleting an exercise deletes its logged sets
     private ExerciseEntity exercise;
 
     @Column(name = "workout_date", nullable = false)
