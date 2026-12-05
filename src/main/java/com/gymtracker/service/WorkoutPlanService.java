@@ -1,7 +1,10 @@
 package com.gymtracker.service;
 
+import com.gymtracker.entity.WorkoutPlanEntity;
 import com.gymtracker.model.*;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import com.gymtracker.repository.ExerciseRepository;
+import com.gymtracker.repository.WorkoutPlanRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,56 +14,42 @@ import java.util.*;
 /** The exercises picked for a day's workout and whether each one is done (table workout_plan). */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class WorkoutPlanService {
 
-    private final JdbcClient db;
+    private final WorkoutPlanRepository plans;
+    private final ExerciseRepository exercises;
     private final WorkoutService workouts;
-
-    public WorkoutPlanService(JdbcClient db, WorkoutService workouts) {
-        this.db = db;
-        this.workouts = workouts;
-    }
-
-    private record Row(int exerciseId, String bodyPart, boolean completed) {}
-
-    private List<Row> rows(LocalDate date) {
-        return db.sql("""
-                        select p.exercise_id, e.body_part, p.completed
-                        from workout_plan p join exercise e on e.id = p.exercise_id
-                        where p.plan_date = ? order by p.position, p.id""")
-                .param(date).query(Row.class).list();
-    }
 
     public Set<Integer> plannedIds(LocalDate date) {
         Set<Integer> ids = new HashSet<>();
-        rows(date).forEach(r -> ids.add(r.exerciseId()));
+        plans.findForDate(date).forEach(p -> ids.add(p.getExercise().getId()));
         return ids;
     }
 
     public boolean isPlanned(LocalDate date, int exerciseId) {
-        return db.sql("select count(*) from workout_plan where plan_date = ? and exercise_id = ?")
-                .params(date, exerciseId).query(Integer.class).single() > 0;
+        return plans.existsByPlanDateAndExerciseId(date, exerciseId);
     }
 
     /** The day's planned exercises grouped by body part (in body-part order), with last and same-day sessions. */
     public Map<BodyPart, List<PlannedExercise>> plan(LocalDate date) {
-        List<Row> rows = rows(date);
         Map<BodyPart, List<PlannedExercise>> out = new TreeMap<>();
-        for (Row r : rows) {
-            BodyPart part = BodyPart.valueOf(r.bodyPart());
-            Exercise ex = workouts.exercise(part, r.exerciseId());
-            List<WorkoutSession> history = workouts.history(part, r.exerciseId());
+        for (WorkoutPlanEntity p : plans.findForDate(date)) {
+            var ex = p.getExercise();
+            BodyPart part = ex.getBodyPart();
+            List<WorkoutSession> history = workouts.history(part, ex.getId());
             WorkoutSession onDay = history.stream().filter(s -> s.date().equals(date)).findFirst().orElse(null);
             WorkoutSession last = history.stream().filter(s -> s.date().isBefore(date)).findFirst().orElse(null);
-            out.computeIfAbsent(part, k -> new ArrayList<>()).add(new PlannedExercise(part, ex, r.completed(), last, onDay));
+            out.computeIfAbsent(part, k -> new ArrayList<>())
+                    .add(new PlannedExercise(part, ex.toRecord(), p.isCompleted(), last, onDay));
         }
         return out;
     }
 
     /** [completed, total] for the day. */
     public int[] progress(LocalDate date) {
-        List<Row> rows = rows(date);
-        return new int[]{(int) rows.stream().filter(Row::completed).count(), rows.size()};
+        List<WorkoutPlanEntity> rows = plans.findForDate(date);
+        return new int[]{(int) rows.stream().filter(WorkoutPlanEntity::isCompleted).count(), rows.size()};
     }
 
     /**
@@ -75,44 +64,47 @@ public class WorkoutPlanService {
                 if (exerciseIds.contains(ex.id())) wanted.add(ex.id());
             }
         }
-        for (Row r : rows(date)) {
-            if (parts.contains(BodyPart.valueOf(r.bodyPart())) && !wanted.contains(r.exerciseId())) {
-                remove(date, r.exerciseId());
+        for (WorkoutPlanEntity p : plans.findForDate(date)) {
+            if (parts.contains(p.getExercise().getBodyPart()) && !wanted.contains(p.getExercise().getId())) {
+                plans.delete(p);
             }
         }
         Set<Integer> existing = plannedIds(date);
-        int position = db.sql("select coalesce(max(position), 0) from workout_plan where plan_date = ?")
-                .param(date).query(Integer.class).single();
+        int position = plans.maxPosition(date);
         for (int id : wanted) {
             if (existing.contains(id)) continue;
-            db.sql("insert into workout_plan (plan_date, exercise_id, position, completed) values (?, ?, ?, ?)")
-                    .params(date, id, ++position, false).update();
+            plans.save(WorkoutPlanEntity.builder()
+                    .planDate(date).exercise(exercises.getReferenceById(id)).position(++position).completed(false)
+                    .build());
         }
     }
 
     /** Ticks or unticks an exercise; returns [completed, total]. */
     @Transactional
     public int[] setCompleted(LocalDate date, int exerciseId, boolean completed) {
-        int n = db.sql("update workout_plan set completed = ? where plan_date = ? and exercise_id = ?")
-                .params(completed, date, exerciseId).update();
-        if (n == 0) throw new NotFoundException("That exercise is not in the workout of " + date);
+        WorkoutPlanEntity p = plans.findByPlanDateAndExerciseId(date, exerciseId)
+                .orElseThrow(() -> new NotFoundException("That exercise is not in the workout of " + date));
+        p.setCompleted(completed);
+        plans.flush();
         return progress(date);
     }
 
     /** Called after sets are logged: ticks the exercise if it is part of that day's workout. */
     @Transactional
     public boolean markCompletedIfPlanned(LocalDate date, int exerciseId) {
-        return db.sql("update workout_plan set completed = true where plan_date = ? and exercise_id = ?")
-                .params(date, exerciseId).update() > 0;
+        return plans.findByPlanDateAndExerciseId(date, exerciseId).map(p -> {
+            p.setCompleted(true);
+            return true;
+        }).orElse(false);
     }
 
     @Transactional
     public void remove(LocalDate date, int exerciseId) {
-        db.sql("delete from workout_plan where plan_date = ? and exercise_id = ?").params(date, exerciseId).update();
+        plans.deleteEntry(date, exerciseId);
     }
 
     @Transactional
     public void clear(LocalDate date) {
-        db.sql("delete from workout_plan where plan_date = ?").param(date).update();
+        plans.deleteDay(date);
     }
 }

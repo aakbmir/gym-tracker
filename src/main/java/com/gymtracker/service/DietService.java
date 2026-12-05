@@ -1,9 +1,11 @@
 package com.gymtracker.service;
 
+import com.gymtracker.entity.DietItemEntity;
+import com.gymtracker.entity.DietLogEntity;
 import com.gymtracker.model.*;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
+import com.gymtracker.repository.DietItemRepository;
+import com.gymtracker.repository.DietLogRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,23 +16,12 @@ import java.util.stream.Collectors;
 /** Diet plan CRUD and the daily ticks (tables diet_item, diet_log). */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DietService {
 
-    private static final String LOG_SELECT =
-            "select id, log_date, item_id, component, meal, food, quantity, calories, protein, carbs, fat from diet_log ";
-    private static final RowMapper<DietLogEntry> LOG_MAPPER = (rs, i) -> new DietLogEntry(
-            rs.getInt("id"), rs.getObject("log_date", LocalDate.class), (Integer) rs.getObject("item_id", Integer.class),
-            (Integer) rs.getObject("component", Integer.class), rs.getString("meal"), rs.getString("food"),
-            rs.getString("quantity"), rs.getInt("calories"),
-            rs.getDouble("protein"), rs.getDouble("carbs"), rs.getDouble("fat"));
-
-    private final JdbcClient db;
+    private final DietItemRepository items;
+    private final DietLogRepository logs;
     private final NutritionService nutrition;
-
-    public DietService(JdbcClient db, NutritionService nutrition) {
-        this.db = db;
-        this.nutrition = nutrition;
-    }
 
     /**
      * The separate foods of a plan item ("3 eggs (150 g)", "oats 50 g", ...), each with its share of the item's
@@ -105,8 +96,7 @@ public class DietService {
     }
 
     public List<DietItem> plan() {
-        return db.sql("select id, meal, food, quantity, calories, protein, carbs, fat from diet_item order by position, id")
-                .query(DietItem.class).list();
+        return items.findAllByOrderByPositionAscIdAsc().stream().map(DietItemEntity::toRecord).toList();
     }
 
     /** Plan items grouped by meal, meals in plan order. */
@@ -117,8 +107,7 @@ public class DietService {
 
     public DietDay day(LocalDate date) {
         List<DietItem> plan = plan();
-        List<DietLogEntry> eaten = db.sql(LOG_SELECT + "where log_date = ? order by id").param(date)
-                .query(LOG_MAPPER).list();
+        List<DietLogEntry> eaten = logs.findByLogDateOrderByIdAsc(date).stream().map(DietLogEntity::toRecord).toList();
         Map<String, DietLogEntry> taken = new HashMap<>();
         Map<Integer, Integer> foodCount = new HashMap<>();
         for (DietLogEntry e : eaten) {
@@ -153,8 +142,7 @@ public class DietService {
         splitWholeItemLog(date, itemId, foods);
         for (PlanFood f : foods) {
             if (component != null && f.index() != component) continue;
-            db.sql("delete from diet_log where log_date = ? and item_id = ? and component = ?")
-                    .params(date, itemId, f.index()).update();
+            logs.deleteFood(date, itemId, f.index());
             if (taken) insertFood(date, f, f.quantity(), f.calories(), f.protein(), f.carbs(), f.fat());
         }
         return day(date);
@@ -170,7 +158,7 @@ public class DietService {
         PlanFood f = foods.stream().filter(x -> x.index() == component).findFirst()
                 .orElseThrow(() -> new NotFoundException("No such food in the plan"));
         splitWholeItemLog(date, itemId, foods);
-        db.sql("delete from diet_log where log_date = ? and item_id = ? and component = ?").params(date, itemId, component).update();
+        logs.deleteFood(date, itemId, component);
         String q = quantity == null ? "" : quantity.trim();
         if (q.isEmpty() || q.equalsIgnoreCase(f.quantity())) {
             insertFood(date, f, f.quantity(), f.calories(), f.protein(), f.carbs(), f.fat());
@@ -187,8 +175,7 @@ public class DietService {
 
     /** A whole-item log from before foods were ticked separately becomes one log per food. */
     private void splitWholeItemLog(LocalDate date, int itemId, List<PlanFood> foods) {
-        int removed = db.sql("delete from diet_log where log_date = ? and item_id = ? and component is null")
-                .params(date, itemId).update();
+        int removed = logs.deleteWholeItem(date, itemId);
         if (removed > 0) {
             for (PlanFood f : foods) insertFood(date, f, f.quantity(), f.calories(), f.protein(), f.carbs(), f.fat());
         }
@@ -206,7 +193,7 @@ public class DietService {
                 calories, protein, carbs, fat);
     }
 
-    /** Used by the importer of the old Excel files: a whole plan item or an extra. */
+    /** A whole plan item (as logged before single foods could be ticked) or an extra. */
     @Transactional
     public void insertLog(LocalDate date, Integer itemId, String meal, String food, int calories,
                           double protein, double carbs, double fat) {
@@ -216,38 +203,34 @@ public class DietService {
     @Transactional
     public void insertLog(LocalDate date, Integer itemId, Integer component, String meal, String food, String quantity,
                           int calories, double protein, double carbs, double fat) {
-        db.sql("""
-                        insert into diet_log (log_date, item_id, component, meal, food, quantity, calories, protein, carbs, fat)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-                .params(date, itemId, component, meal, food, quantity, calories, protein, carbs, fat).update();
+        logs.save(DietLogEntity.builder()
+                .logDate(date).itemId(itemId).component(component).meal(meal).food(food)
+                .quantity(quantity == null ? "" : quantity)
+                .calories(calories).protein(protein).carbs(carbs).fat(fat)
+                .build());
     }
 
     @Transactional
     public void removeLogEntry(LocalDate date, int logId) {
-        db.sql("delete from diet_log where id = ? and log_date = ?").params(logId, date).update();
+        logs.deleteEntry(logId, date);
     }
 
     /** Daily totals of what was eaten between two dates (inclusive); days with nothing logged are left out. */
     public List<DietDayTotal> totalsBetween(LocalDate from, LocalDate to) {
-        return db.sql("""
-                        select log_date, sum(calories) as kcal, sum(protein) as p, sum(carbs) as c, sum(fat) as f, count(*) as n
-                        from diet_log where log_date between ? and ? group by log_date order by log_date""")
-                .params(from, to)
-                .query((rs, i) -> new DietDayTotal(rs.getObject("log_date", LocalDate.class), rs.getInt("kcal"),
-                        rs.getDouble("p"), rs.getDouble("c"), rs.getDouble("f"), rs.getInt("n")))
-                .list();
+        return logs.totalsBetween(from, to).stream()
+                .map(t -> new DietDayTotal(t.date(), t.calories().intValue(), round1(t.protein()), round1(t.carbs()),
+                        round1(t.fat()), t.foods().intValue()))
+                .toList();
     }
 
     /** The first day anything was logged, if any. */
     public Optional<LocalDate> firstLogDate() {
-        return db.sql("select log_date from diet_log order by log_date limit 1").query(LocalDate.class).optional();
+        return logs.findFirstByOrderByLogDateAsc().map(DietLogEntity::getLogDate);
     }
 
     public Map<LocalDate, Integer> caloriesBetween(LocalDate from, LocalDate to) {
         Map<LocalDate, Integer> out = new TreeMap<>();
-        db.sql("select log_date, sum(calories) as kcal from diet_log where log_date between ? and ? group by log_date")
-                .params(from, to)
-                .query(rs -> { out.put(rs.getObject("log_date", LocalDate.class), rs.getInt("kcal")); });
+        totalsBetween(from, to).forEach(t -> out.put(t.date(), t.calories()));
         return out;
     }
 
@@ -255,43 +238,31 @@ public class DietService {
 
     @Transactional
     public int addItem(DietItemForm form) {
-        DietItem i = toItem(0, form);
-        int position = db.sql("select coalesce(max(position), 0) + 1 from diet_item").query(Integer.class).single();
-        return insertItem(i, position);
-    }
-
-    @Transactional
-    public int insertItem(DietItem i, int position) {
-        var keys = new GeneratedKeyHolder();
-        db.sql("""
-                        insert into diet_item (meal, food, quantity, calories, protein, carbs, fat, position)
-                        values (?, ?, ?, ?, ?, ?, ?, ?)""")
-                .params(i.meal(), i.food(), i.quantity() == null ? "" : i.quantity(), i.calories(),
-                        i.protein(), i.carbs(), i.fat(), position)
-                .update(keys, "id");
-        return Objects.requireNonNull(keys.getKey()).intValue();
+        DietItemEntity e = fill(DietItemEntity.builder().position(items.maxPosition() + 1).build(), form);
+        return items.save(e).getId();
     }
 
     @Transactional
     public void updateItem(int id, DietItemForm form) {
-        DietItem i = toItem(id, form);
-        db.sql("""
-                        update diet_item set meal = ?, food = ?, quantity = ?, calories = ?, protein = ?, carbs = ?, fat = ?
-                        where id = ?""")
-                .params(i.meal(), i.food(), i.quantity(), i.calories(), i.protein(), i.carbs(), i.fat(), id).update();
+        fill(items.findById(id).orElseThrow(() -> new NotFoundException("No diet item " + id)), form);
     }
 
     /** Removes the item from the plan; days it was ticked keep their calories (as off-plan food). */
     @Transactional
     public void deleteItem(int id) {
-        db.sql("delete from diet_item where id = ?").param(id).update();
+        items.deleteById(id);
     }
 
-    private static DietItem toItem(int id, DietItemForm f) {
+    private static DietItemEntity fill(DietItemEntity e, DietItemForm f) {
         if (f.food() == null || f.food().isBlank()) throw new IllegalArgumentException("Food name is required");
-        return new DietItem(id, blankTo(f.meal(), "Other"), f.food().trim(),
-                f.quantity() == null ? "" : f.quantity().trim(),
-                f.calories() == null ? 0 : f.calories(), nz(f.protein()), nz(f.carbs()), nz(f.fat()));
+        e.setMeal(blankTo(f.meal(), "Other"));
+        e.setFood(f.food().trim());
+        e.setQuantity(f.quantity() == null ? "" : f.quantity().trim());
+        e.setCalories(f.calories() == null ? 0 : f.calories());
+        e.setProtein(nz(f.protein()));
+        e.setCarbs(nz(f.carbs()));
+        e.setFat(nz(f.fat()));
+        return e;
     }
 
     private static double nz(Double d) {

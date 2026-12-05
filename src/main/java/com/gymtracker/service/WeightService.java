@@ -4,7 +4,9 @@ import com.gymtracker.model.WeighIn;
 import com.gymtracker.model.WeightReport;
 import com.gymtracker.model.WeightReport.Point;
 import com.gymtracker.model.WeightReport.Status;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import com.gymtracker.entity.WeighInEntity;
+import com.gymtracker.repository.WeighInRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,18 +23,14 @@ import static com.gymtracker.model.WeightGoals.*;
 /** Weekly weigh-ins (table weigh_in): at most one reading per Monday–Sunday week. */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class WeightService {
 
-    private final JdbcClient db;
-
-    public WeightService(JdbcClient db) {
-        this.db = db;
-    }
+    private final WeighInRepository weighIns;
 
     /** Oldest first. */
     public List<WeighIn> weighIns() {
-        return db.sql("select weigh_date as date, weight, notes from weigh_in order by weigh_date")
-                .query(WeighIn.class).list();
+        return weighIns.findAllByOrderByWeighDateAsc().stream().map(WeighInEntity::toRecord).toList();
     }
 
     /**
@@ -44,16 +42,16 @@ public class WeightService {
     public boolean log(LocalDate date, double weight, String notes) {
         if (weight < 30 || weight > 250) throw new IllegalArgumentException("Weight must be between 30 and 250 kg");
         LocalDate monday = weekStart(date);
-        int replaced = db.sql("delete from weigh_in where weigh_date between ? and ?")
-                .params(monday, monday.plusDays(6)).update();
-        db.sql("insert into weigh_in (weigh_date, weight, notes) values (?, ?, ?)")
-                .params(date, Math.round(weight * 100) / 100.0, notes == null ? "" : notes.trim()).update();
+        int replaced = weighIns.deleteBetween(monday, monday.plusDays(6));
+        weighIns.save(WeighInEntity.builder()
+                .weighDate(date).weight(Math.round(weight * 100) / 100.0).notes(notes == null ? "" : notes.trim())
+                .build());
         return replaced > 0;
     }
 
     @Transactional
     public void delete(LocalDate date) {
-        db.sql("delete from weigh_in where weigh_date = ?").param(date).update();
+        weighIns.deleteBetween(date, date);
     }
 
     /** @param plannedCalories the diet plan's daily total, used for the "no gain at ~2,900 kcal" check */

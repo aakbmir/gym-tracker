@@ -1,6 +1,6 @@
 # Gym Tracker — notes for Claude
 
-- Spring Boot 3 / Java 21 / Thymeleaf. SQL database via `JdbcClient`: embedded H2 file in `data/` by default, PostgreSQL when `DB_URL` is set (plus `DB_USERNAME`, `DB_PASSWORD`, optional `DB_SCHEMA` handled by `config/DatabaseSchemaConfig`); locally these can go in the git-ignored `config/application.properties`.
+- Spring Boot 3 / Java 21 / Thymeleaf. Spring Data JPA: Lombok `@Entity` classes in `entity/` (`@Builder`, `toRecord()`), repositories in `repository/`, services return the records in `model/` (pages use those); Flyway owns the schema and Hibernate only validates it (`ddl-auto=validate`), so a new column needs a migration and an entity field. `DataCopy` and the backup export use plain JDBC on purpose. Database: embedded H2 file in `data/` by default, PostgreSQL when `DB_URL` is set (plus `DB_USERNAME`, `DB_PASSWORD`, optional `DB_SCHEMA` handled by `config/DatabaseSchemaConfig`); locally these can go in the git-ignored `config/application.properties`.
 - Schema changes: add a new Flyway file `src/main/resources/db/migration/V<n>__<name>.sql`; never edit an applied one. SQL must run on both PostgreSQL and H2 (PostgreSQL mode).
 - Start: `./run.sh` (http://localhost:8080, PORT overrides). Tests: `./mvnw test`; see README for running them on PostgreSQL.
 - Starter content (exercise library incl. leg-day warm-ups/stretches, diet plan) is the migration `V5__starter_data.sql`; each insert only runs on an empty table. There is no Java seeding and no Excel import any more (Excel is only written, for Download backup).

@@ -115,10 +115,16 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 ## Code layout
 
+The code uses Lombok. In IntelliJ the Lombok plugin is bundled; if it asks, allow *annotation processing*
+(Settings → Build → Compiler → Annotation Processors → Enable).
+
+
 ```
 src/main/java/com/gymtracker/
-  model/        BodyPart, Exercise, SetEntry, WorkoutSession, Diet*
-  service/      WorkoutService, DietService, WeightService, NutritionService (SQL via JdbcClient)
+  entity/       JPA entities (Lombok @Getter/@Setter/@Builder), one per table
+  repository/   Spring Data JPA repositories
+  model/        Records the pages use: BodyPart, Exercise, SetEntry, WorkoutSession, Diet*, ...
+  service/      WorkoutService, WorkoutPlanService, DietService, WeightService, NutritionService
   config/       SecurityConfig (login), DatabaseSchemaConfig (DB_SCHEMA)
   seed/         DataCopy — one-time copy of local data into another database (temporary)
   storage/      ExcelStore — writes the Download backup .xlsx
