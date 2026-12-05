@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Reads and writes .xlsx workbooks. This is the app's "database": every read loads the
- * file, every write rewrites it (to a temp file first, then an atomic move).
+ * Reads and writes .xlsx workbooks: used to import the files of the earlier Excel-based
+ * version and to produce the "Download backup" workbook.
  */
 @Component
 public class ExcelStore {
@@ -58,7 +58,22 @@ public class ExcelStore {
         }
     }
 
+    /** Writes the workbook to a file (via a temp file and an atomic move). */
     public void write(Path file, List<SheetData> sheets) {
+        try {
+            Files.createDirectories(file.toAbsolutePath().getParent());
+            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            try (OutputStream out = Files.newOutputStream(tmp)) {
+                write(out, sheets);
+            }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write " + file, e);
+        }
+    }
+
+    /** Writes the workbook to a stream (left open). */
+    public void write(OutputStream out, List<SheetData> sheets) throws IOException {
         lock.lock();
         try (XSSFWorkbook wb = new XSSFWorkbook()) {
             CellStyle headerStyle = wb.createCellStyle();
@@ -98,14 +113,7 @@ public class ExcelStore {
                 sheet.createFreezePane(0, 1);
             }
 
-            Files.createDirectories(file.toAbsolutePath().getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                wb.write(out);
-            }
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cannot write " + file, e);
+            wb.write(out);
         } finally {
             lock.unlock();
         }

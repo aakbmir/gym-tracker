@@ -1,23 +1,24 @@
-package com.gymtracker.repository;
+package com.gymtracker.seed;
 
 import com.gymtracker.model.BodyPart;
 import com.gymtracker.model.DietItem;
 import com.gymtracker.model.Exercise;
+import com.gymtracker.model.MobilityItem;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Content written when a data file is missing: the lean-bulk exercise library and diet plan
+ * Starter content for an empty database: the lean-bulk exercise library and diet plan
  * (context file, 4 Dec 2026). Notes hold each exercise's role and its equipment alternatives.
  * Rep ranges: main lifts are a top set (5-7) then back-off sets ~10% lighter (8-10).
  */
-final class SeedData {
+public final class SeedData {
     private SeedData() {}
 
     private static final String TOP = "5-7 / 8-10";
 
-    static List<Exercise> exercises(BodyPart part) {
+    public static List<Exercise> exercises(BodyPart part) {
         String[][] rows = switch (part) {
             case CHEST -> new String[][]{
                     {"Incline Barbell Bench Press 30°", "Barbell", "3", TOP, "Upper press. Top set + 2 back-off sets. Alt: Smith, machine"},
@@ -128,7 +129,7 @@ final class SeedData {
     }
 
     /** Lean-bulk diet: ≈2,660 kcal · 179 g protein · 334 g carbs · 73 g fat. Weights raw/dry. */
-    static List<DietItem> dietPlan() {
+    public static List<DietItem> dietPlan() {
         Object[][] rows = {
                 {"05:50 · Before training", "Banana + creatine water",
                         "Banana 120 g, water with 5 g creatine", 107, 1, 27, 0},
@@ -152,5 +153,37 @@ final class SeedData {
                     ((Integer) r[4]).doubleValue(), ((Integer) r[5]).doubleValue(), ((Integer) r[6]).doubleValue()));
         }
         return plan;
+    }
+
+    /** Leg-day routines from the lean-bulk context file. */
+    public static List<MobilityItem> mobility() {
+        String a = "Legs A", b = "Legs B", w = "Warm-up", f = "Flexibility";
+        String[][] rows = {
+                {a, w, "Bike", "3 min", ""},
+                {a, w, "Half-kneeling hip flexor stretch", "30 s / side", ""},
+                {a, w, "Knee-to-wall ankle rocks", "10 / side", ""},
+                {a, w, "Bodyweight Cossack squat", "6 / side", ""},
+                {a, w, "Goblet squat hold", "2 × 20 s", ""},
+                {a, f, "Couch stretch", "2 × 60 s / side", ""},
+                {a, f, "Deep squat hold", "2 × 45 s", ""},
+                {a, f, "Frog stretch", "2 × 60 s", "Alt: butterfly stretch"},
+                {a, f, "Straight-knee wall calf stretch", "2 × 45 s / side", ""},
+                {b, w, "Bike", "3 min", ""},
+                {b, w, "Leg swings", "10 each direction", ""},
+                {b, w, "90/90 hip switches", "8 / side", ""},
+                {b, w, "Glute bridge with posterior tilt", "× 12", ""},
+                {b, w, "Hip hinge drill", "× 10", ""},
+                {b, f, "Supine strap hamstring stretch", "2 × 60 s / side", ""},
+                {b, f, "Pigeon stretch", "2 × 60 s / side", "Alt: figure-4 stretch"},
+                {b, f, "Half-kneeling hip flexor stretch", "2 × 60 s / side", ""},
+                {b, f, "Bent-knee wall calf stretch", "2 × 45 s / side", ""},
+                {b, f, "Child's pose", "60 s", ""},
+        };
+        List<MobilityItem> items = new ArrayList<>();
+        for (int i = 0; i < rows.length; i++) {
+            String[] r = rows[i];
+            items.add(new MobilityItem(i + 1, r[0], r[1], r[2], r[3], r[4]));
+        }
+        return items;
     }
 }

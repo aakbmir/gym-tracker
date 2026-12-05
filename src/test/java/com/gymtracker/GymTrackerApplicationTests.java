@@ -1,7 +1,6 @@
 package com.gymtracker;
 
 import com.gymtracker.model.BodyPart;
-import com.gymtracker.repository.WorkoutRepository;
 import com.gymtracker.service.DietService;
 import com.gymtracker.service.WorkoutService;
 import org.junit.jupiter.api.Test;
@@ -13,7 +12,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 
@@ -33,20 +31,33 @@ class GymTrackerApplicationTests {
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
         r.add("gymtracker.data-dir", () -> dataDir.toString());
+        // -Dtest.pg.app=jdbc:postgresql://... runs this class against PostgreSQL instead of H2.
+        String pg = System.getProperty("test.pg.app");
+        r.add("spring.datasource.url", () -> pg != null ? pg
+                : "jdbc:h2:mem:app;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
+        if (pg != null) r.add("spring.datasource.username", () -> System.getProperty("test.pg.user", "postgres"));
     }
 
     @Autowired MockMvc mvc;
     @Autowired WorkoutService workouts;
     @Autowired DietService diet;
-    @Autowired WorkoutRepository repo;
 
     @Test
-    void createsOneWorkbookPerBodyPartPlusDiet() {
-        for (BodyPart p : BodyPart.values()) {
-            assertThat(Files.exists(repo.fileFor(p))).isTrue();
-            assertThat(workouts.exercises(p)).isNotEmpty();
+    void emptyDatabaseIsSeededWithTheLeanBulkContent() {
+        for (BodyPart p : BodyPart.values()) assertThat(workouts.exercises(p)).isNotEmpty();
+        assertThat(diet.plan()).hasSize(6);
+    }
+
+    @Test
+    void backupDownloadContainsEveryTable() throws Exception {
+        byte[] xlsx = mvc.perform(get("/export")).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("gym-tracker-backup-")))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsx))) {
+            assertThat(wb.getNumberOfSheets()).isEqualTo(7);
+            assertThat(wb.getSheet("Exercises").getLastRowNum()).isGreaterThan(80);
+            assertThat(wb.getSheet("Diet Plan").getRow(1).getCell(2).getStringCellValue()).isEqualTo("Banana + creatine water");
         }
-        assertThat(Files.exists(dataDir.resolve("diet.xlsx"))).isTrue();
     }
 
     @Test
@@ -58,6 +69,8 @@ class GymTrackerApplicationTests {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/workouts/nope")).andExpect(status().isNotFound());
+        int chestId = workouts.exercises(BodyPart.CHEST).get(0).id();
+        mvc.perform(get("/track/legs/" + chestId)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -85,25 +98,26 @@ class GymTrackerApplicationTests {
 
     @Test
     void logSetsAndSeeThemAsLastSession() throws Exception {
-        mvc.perform(post("/track/legs/1").param("date", "2026-11-30")
+        int squat = workouts.exercises(BodyPart.LEGS).get(0).id();
+        mvc.perform(post("/track/legs/" + squat).param("date", "2026-11-30")
                 .param("reps", "8", "8", "6").param("weight", "100", "100", "107.5")
                 .param("notes", "felt strong")).andExpect(status().is3xxRedirection());
 
-        var history = workouts.history(BodyPart.LEGS, 1);
+        var history = workouts.history(BodyPart.LEGS, squat);
         assertThat(history).hasSize(1);
         assertThat(history.get(0).sets()).hasSize(3);
         assertThat(history.get(0).topWeight()).isEqualTo(107.5);
 
         // Opening the exercise on a later day shows the previous session and pre-fills it.
-        mvc.perform(get("/track/legs/1?date=2026-12-02"))
+        mvc.perform(get("/track/legs/" + squat + "?date=2026-12-02"))
                 .andExpect(content().string(containsString("107.5 kg")))
                 .andExpect(content().string(containsString("felt strong")))
                 .andExpect(content().string(containsString("Pre-filled")));
 
         mvc.perform(get("/calendar?month=2026-11")).andExpect(content().string(containsString("Legs")));
 
-        mvc.perform(post("/track/legs/1/delete-session").param("date", "2026-11-30"));
-        assertThat(workouts.history(BodyPart.LEGS, 1)).isEmpty();
+        mvc.perform(post("/track/legs/" + squat + "/delete-session").param("date", "2026-11-30"));
+        assertThat(workouts.history(BodyPart.LEGS, squat)).isEmpty();
     }
 
     @Test

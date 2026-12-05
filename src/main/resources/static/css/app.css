@@ -48,7 +48,9 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 4px; 
 .sub-link:hover { background: rgba(255,255,255,.06); color: #fff; }
 .sub-link.active { background: rgba(255,255,255,.1); color: #fff; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; flex-shrink: 0; }
-.sidebar-foot { margin-top: auto; font-size: 12px; opacity: .6; padding: 16px 8px 0; }
+.sidebar-foot { margin-top: auto; font-size: 13px; padding: 16px 8px 0; }
+.backup-link { opacity: .7; }
+.backup-link:hover { opacity: 1; color: #fff; }
 
 .main { flex: 1; min-width: 0; padding: 28px 36px 60px; max-width: 1200px; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }

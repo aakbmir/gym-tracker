@@ -4,8 +4,9 @@ import com.gymtracker.model.WeighIn;
 import com.gymtracker.model.WeightReport;
 import com.gymtracker.model.WeightReport.Point;
 import com.gymtracker.model.WeightReport.Status;
-import com.gymtracker.repository.WeightRepository;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -17,18 +18,21 @@ import java.util.Locale;
 
 import static com.gymtracker.model.WeightGoals.*;
 
-/** Weekly weigh-ins: at most one reading per Monday–Sunday week. */
+/** Weekly weigh-ins (table weigh_in): at most one reading per Monday–Sunday week. */
 @Service
+@Transactional(readOnly = true)
 public class WeightService {
 
-    private final WeightRepository repo;
+    private final JdbcClient db;
 
-    public WeightService(WeightRepository repo) {
-        this.repo = repo;
+    public WeightService(JdbcClient db) {
+        this.db = db;
     }
 
-    public synchronized List<WeighIn> weighIns() {
-        return repo.load();
+    /** Oldest first. */
+    public List<WeighIn> weighIns() {
+        return db.sql("select weigh_date as date, weight, notes from weigh_in order by weigh_date")
+                .query(WeighIn.class).list();
     }
 
     /**
@@ -36,25 +40,25 @@ public class WeightService {
      * of that same week.
      * @return true if a reading of that week was replaced
      */
-    public synchronized boolean log(LocalDate date, double weight, String notes) {
+    @Transactional
+    public boolean log(LocalDate date, double weight, String notes) {
         if (weight < 30 || weight > 250) throw new IllegalArgumentException("Weight must be between 30 and 250 kg");
-        List<WeighIn> all = new ArrayList<>(repo.load());
         LocalDate monday = weekStart(date);
-        boolean replaced = all.removeIf(w -> weekStart(w.date()).equals(monday));
-        all.add(new WeighIn(date, Math.round(weight * 100) / 100.0, notes == null ? "" : notes.trim()));
-        repo.save(all);
-        return replaced;
+        int replaced = db.sql("delete from weigh_in where weigh_date between ? and ?")
+                .params(monday, monday.plusDays(6)).update();
+        db.sql("insert into weigh_in (weigh_date, weight, notes) values (?, ?, ?)")
+                .params(date, Math.round(weight * 100) / 100.0, notes == null ? "" : notes.trim()).update();
+        return replaced > 0;
     }
 
-    public synchronized void delete(LocalDate date) {
-        List<WeighIn> all = new ArrayList<>(repo.load());
-        all.removeIf(w -> w.date().equals(date));
-        repo.save(all);
+    @Transactional
+    public void delete(LocalDate date) {
+        db.sql("delete from weigh_in where weigh_date = ?").param(date).update();
     }
 
     /** @param plannedCalories the diet plan's daily total, used for the "no gain at ~2,900 kcal" check */
-    public synchronized WeightReport report(int plannedCalories) {
-        return analyse(repo.load(), plannedCalories, LocalDate.now());
+    public WeightReport report(int plannedCalories) {
+        return analyse(weighIns(), plannedCalories, LocalDate.now());
     }
 
     public static LocalDate weekStart(LocalDate d) {

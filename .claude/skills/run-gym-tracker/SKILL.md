@@ -8,4 +8,4 @@ description: Start the Gym Tracker web app (Spring Boot) and open it. Use when t
 3. Tell the user to open http://localhost:8080 (if running in a cloud session, take screenshots with Playwright and show them instead).
 4. To stop: `pkill -f spring-boot:run`.
 
-The app reads and writes the Excel files in `data/` — that is the user's real data. For experiments, start with `GYMTRACKER_DATA_DIR=<temp dir> PORT=8081 ./run.sh`.
+The app stores data in the embedded database `data/gymtracker.mv.db` — that is the user's real data. For experiments, start a throwaway copy with `SPRING_DATASOURCE_URL="jdbc:h2:mem:try;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1" PORT=8081 ./run.sh`.

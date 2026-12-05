@@ -8,7 +8,7 @@
         <div th:replace="~{fragments/layout :: flash}"></div>
         <header class="page-head">
             <div>
-                <p class="eyebrow">Stored in data/diet.xlsx</p>
+                <p class="eyebrow">Lean bulk</p>
                 <h1>Diet Plan</h1>
                 <p class="muted" th:text="'Planned total: ' + ${dietDay.plannedCalories()} + ' kcal · ' + ${@fmt.num(dietDay.plannedProtein())} + ' g protein · ' + ${@fmt.num(dietDay.plannedCarbs())} + ' g carbs · ' + ${@fmt.num(dietDay.plannedFat())} + ' g fat per day'"></p>
             </div>

@@ -60,8 +60,8 @@ public class DietController {
 
     @PostMapping("/extra/delete")
     public String deleteExtra(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                              @RequestParam int itemId) {
-        service.removeLogEntry(date, itemId);
+                              @RequestParam int id) {
+        service.removeLogEntry(date, id);
         return "redirect:/diet?date=" + date;
     }
 

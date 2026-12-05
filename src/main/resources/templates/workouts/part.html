@@ -11,7 +11,7 @@
                 <p class="eyebrow"><a th:href="@{/workouts}">Add Workouts</a> › <span th:text="${part.displayName}"></span></p>
                 <h1 class="with-badge"><span class="part-badge" th:text="${part.initials}">C</span>
                     <span th:text="${part.displayName}">Chest</span></h1>
-                <p class="muted" th:text="${exercises.size()} + ' exercises · stored in data/' + ${part.slug} + '.xlsx'"></p>
+                <p class="muted" th:text="${exercises.size()} + ' exercises'"></p>
             </div>
             <a class="btn primary" th:href="@{/track(part=${part.slug})}"
                th:text="'Track ' + ${part.split.displayName}">Track</a>

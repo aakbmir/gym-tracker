@@ -6,3 +6,10 @@ target/
 .vscode/
 .DS_Store
 app.log
+
+# Local embedded database (your data when running locally; use "Download backup" to keep a copy)
+data/*.mv.db
+data/*.trace.db
+data/*.lock.db
+# Old Excel files are imported once on first start, then no longer used
+data/*.xlsx

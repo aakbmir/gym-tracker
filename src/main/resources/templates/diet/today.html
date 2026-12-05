@@ -67,7 +67,7 @@
                     <span class="actions"><span th:text="${e.calories()} + ' kcal'"></span>
                         <form method="post" th:action="@{/diet/extra/delete}">
                             <input type="hidden" name="date" th:value="${date}">
-                            <input type="hidden" name="itemId" th:value="${e.itemId()}">
+                            <input type="hidden" name="id" th:value="${e.id()}">
                             <button class="icon-btn" title="Remove">×</button>
                         </form></span>
                 </li>

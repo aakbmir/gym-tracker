@@ -45,7 +45,7 @@
         <a th:href="@{/diet/plan}" class="nav-link" th:classappend="${cp == '/diet/plan'} ? 'active'">
             <svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8zM9 4v4H5M9 13h6M9 17h6"/></svg>Diet Plan</a>
     </nav>
-    <div class="sidebar-foot">Data is saved in Excel files<br>in the <code>data/</code> folder.</div>
+    <div class="sidebar-foot"><a th:href="@{/export}" class="backup-link">⤓ Download backup (.xlsx)</a></div>
 </aside>
 
 <div th:fragment="flash" th:if="${flash}" class="flash" th:text="${flash}">Saved.</div>

@@ -1,8 +1,9 @@
 # Gym Tracker
 
-A personal workout and diet tracker. Spring Boot + Thymeleaf web app that uses **Excel files in the
-`data/` folder as its database** — no database server to install. Open any `.xlsx` in Excel to see
-or back up your data.
+A personal workout and diet tracker. Spring Boot + Thymeleaf web app backed by a SQL database:
+**PostgreSQL** when hosted, or an **embedded H2 database** in `data/` when you run it on your own
+computer (nothing to install). The sidebar's **Download backup (.xlsx)** exports everything to one
+Excel workbook.
 
 ## Run it
 
@@ -18,8 +19,29 @@ Then open **http://localhost:8080**. Use `PORT=9090 ./run.sh` for another port.
 From Claude Code, just say **"run the gym tracker"** (or `/run`) — the project skill in
 `.claude/skills/run-gym-tracker` tells Claude how to start it.
 
-To build a standalone jar for hosting later: `./mvnw package` → `target/gym-tracker-0.1.0.jar`
-(run with `java -jar`, set `GYMTRACKER_DATA_DIR` to point at the data folder).
+To build a standalone jar for hosting: `./mvnw package` → `target/gym-tracker-0.1.0.jar`
+(run with `java -jar`).
+
+## Database
+
+| Where | Configuration |
+|---|---|
+| Your computer (default) | Embedded H2 database file `data/gymtracker.mv.db`. Nothing to set up. Not committed to git. |
+| Hosted / PostgreSQL | Set `SPRING_DATASOURCE_URL=jdbc:postgresql://host:5432/dbname`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`. |
+
+The schema is created and upgraded automatically by Flyway (`src/main/resources/db/migration`).
+On first start with an empty database the app fills it with the lean-bulk exercise library, diet
+plan and leg-day routines. If Excel files from the earlier file-based version are in `data/`
+(`chest.xlsx`, `diet.xlsx`, `bodyweight.xlsx`, `mobility.xlsx`, …) they are imported instead, logs
+included. Tables that already hold data are never overwritten.
+
+| Table | Holds |
+|---|---|
+| `exercise` | Exercise library (body part, name, equipment, target sets × reps, notes) |
+| `set_entry` | Every logged set (date, exercise, set, reps, weight, notes) |
+| `diet_item` / `diet_log` | Diet plan and what was eaten per day (off-plan food has no plan item) |
+| `weigh_in` | One body-weight reading per week |
+| `mobility_item` / `mobility_log` | Leg-day warm-up/stretch routines and daily ticks |
 
 ## Features
 
@@ -34,35 +56,19 @@ To build a standalone jar for hosting later: `./mvnw package` → `target/gym-tr
 | **Diet Today** | The meal plan grouped by meal with a tick box per item. Totals (calories, protein, % of plan) update as you tick. Add off-plan foods. Browse any date. |
 | **Diet Plan** | Add, edit and delete plan items (meal, food, quantity, kcal, protein). |
 
-## Data files (`data/`)
-
-| File | Sheets |
-|---|---|
-| `chest.xlsx`, `triceps.xlsx`, `back.xlsx`, `biceps.xlsx`, `shoulders.xlsx`, `legs.xlsx`, `glutes.xlsx`, `abs.xlsx` | **Exercises** (ID, Exercise, Equipment, Target Sets, Target Reps, Notes) · **Workout Log** (Date, Exercise ID, Exercise, Set, Reps, Weight (kg), Notes) — one row per set |
-| `bodyweight.xlsx` | **Weigh-ins** (Date, Weight (kg), Notes), one row per week, created on first start |
-| `mobility.xlsx` | **Routines** (ID, Routine, Phase, Item, Dose, Notes) · **Daily Log** (Date, Item ID, Routine, Item), created on first start |
-| `diet.xlsx` | **Diet Plan** (ID, Meal, Food, Quantity, Calories, Protein, Carbs, Fat) · **Daily Log** (Date, Item ID, Meal, Food, Calories, Protein, Carbs, Fat) — one row per item eaten; off-plan items have a negative ID |
-
-Missing files are recreated with starter content on startup. You can edit the files in Excel while
-the app is stopped (dates as `yyyy-mm-dd` or real Excel dates both work). Commit the `data/` folder
-to keep your history in git.
-
-> Loaded from the lean-bulk context (4 Dec 2026): the 6-meal diet (≈2,660 kcal · 179 g protein ·
-> 334 g carbs · 73 g fat), the exercise library per body part (role and equipment alternatives in
-> the Notes column; Legs A/B exercises are tagged by day) and the Mon–Fri schedule shown on the
-> dashboard (`model/WeeklySchedule`).
-
 ## Code layout
 
 ```
 src/main/java/com/gymtracker/
   model/        BodyPart, TrainingSplit (pairings), Exercise, SetEntry, WorkoutSession, Diet*
-  storage/      ExcelStore — reads/writes .xlsx with Apache POI (atomic writes)
-  repository/   WorkoutRepository (one workbook per body part), DietRepository, SeedData
-  service/      WorkoutService, DietService
+  service/      WorkoutService, DietService, WeightService, MobilityService (SQL via JdbcClient)
+  seed/         SeedData (starter content), DataInitializer (seeding + one-time Excel import)
+  storage/      ExcelStore — .xlsx reading (import) and writing (backup download)
   web/          Controllers + Fmt (template helpers)
 src/main/resources/templates/   Thymeleaf pages (fragments/layout.html holds the sidebar)
 src/main/resources/static/      app.css, app.js
 ```
 
-Tests: `./mvnw test`.
+Tests: `./mvnw test` (H2). Against PostgreSQL:
+`./mvnw test -Dtest.pg.app=jdbc:postgresql://localhost:5432/gym_app -Dtest.pg.legacy=jdbc:postgresql://localhost:5432/gym_legacy`
+(two empty databases).
