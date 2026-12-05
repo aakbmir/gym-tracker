@@ -20,14 +20,18 @@
         <a th:href="@{/}" class="nav-link" th:classappend="${cp == '/'} ? 'active'">
             <svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Dashboard</a>
 
-        <a th:href="@{/workouts}" class="nav-link"
-           th:classappend="${#strings.startsWith(cp, '/workouts')} ? 'active'">
-            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add Workouts</a>
-        <div class="sub-nav">
-            <a th:each="p : ${bodyParts}" th:href="@{/workouts/{s}(s=${p.slug})}" class="sub-link"
-               th:classappend="${cp == '/workouts/' + p.slug} ? 'active'" th:style="'--c:' + ${p.color}">
-                <span class="dot"></span><span th:text="${p.displayName}">Chest</span></a>
-        </div>
+        <details class="nav-group">
+            <summary class="nav-link" th:classappend="${#strings.startsWith(cp, '/workouts')} ? 'active'">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add Workouts
+                <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="sub-nav">
+                <a th:href="@{/workouts}" class="sub-link" th:classappend="${cp == '/workouts'} ? 'active'">
+                    <span class="dot all"></span><span>All body parts</span></a>
+                <a th:each="p : ${bodyParts}" th:href="@{/workouts/{s}(s=${p.slug})}" class="sub-link"
+                   th:classappend="${cp == '/workouts/' + p.slug} ? 'active'" th:style="'--c:' + ${p.color}">
+                    <span class="dot"></span><span th:text="${p.displayName}">Chest</span></a>
+            </div>
+        </details>
 
         <a th:href="@{/track}" class="nav-link" th:classappend="${#strings.startsWith(cp, '/track')} ? 'active'">
             <svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Track Workout</a>

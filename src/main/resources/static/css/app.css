@@ -43,6 +43,11 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 4px; 
 .nav-link svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .nav-link:hover { background: rgba(255,255,255,.06); color: #fff; }
 .nav-link.active { background: rgba(99,102,241,.22); color: #fff; }
+.nav-group > summary { list-style: none; cursor: pointer; user-select: none; }
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group .chevron { margin-left: auto; width: 16px; height: 16px; opacity: .6; transition: transform .2s; }
+.nav-group[open] .chevron { transform: rotate(90deg); }
+.dot.all { background: transparent; border: 1.5px solid currentColor; }
 .sub-nav { margin: 2px 0 8px 18px; border-left: 1px solid rgba(255,255,255,.1); padding-left: 8px; }
 .sub-link { display: flex; align-items: center; gap: 9px; padding: 5px 10px; border-radius: 7px; font-size: 14px; }
 .sub-link:hover { background: rgba(255,255,255,.06); color: #fff; }
