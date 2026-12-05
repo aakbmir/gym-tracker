@@ -18,8 +18,8 @@ import java.util.HexFormat;
 
 /**
  * Single-user login. Set GYMTRACKER_PASSWORD (and optionally GYMTRACKER_USERNAME) to switch it on.
- * Without a password the app stays open, which is what you want on your own computer. On Fly.io
- * (FLY_APP_NAME is set) the app refuses to start without a password, so it is never public by accident.
+ * Without a password the app stays open, which is what you want on your own computer. On Render (RENDER is set)
+ * or Fly.io (FLY_APP_NAME is set) the app refuses to start without a password, so it is never public by accident.
  */
 @Configuration
 public class SecurityConfig {
@@ -31,12 +31,13 @@ public class SecurityConfig {
     public SecurityConfig(@Value("${gymtracker.username:}") String username,
                           @Value("${gymtracker.password:}") String password,
                           @Value("${gymtracker.remember-me-key:}") String rememberMeKey,
-                          @Value("${FLY_APP_NAME:}") String flyApp) {
+                          @Value("${FLY_APP_NAME:}") String flyApp,
+                          @Value("${RENDER:}") String render) {
         this.username = StringUtils.hasText(username) ? username.trim() : "me";
         this.password = password;
-        if (!loginEnabled() && StringUtils.hasText(flyApp)) {
-            throw new IllegalStateException("Refusing to start on Fly.io without a login. "
-                    + "Run: fly secrets set GYMTRACKER_PASSWORD=<your password>");
+        if (!loginEnabled() && (StringUtils.hasText(flyApp) || StringUtils.hasText(render))) {
+            throw new IllegalStateException("Refusing to start on a public host without a login. "
+                    + "Set the GYMTRACKER_PASSWORD environment variable.");
         }
         // A fixed key keeps "remember me" cookies valid across restarts; derive one from the password if none is set.
         this.rememberMeKey = StringUtils.hasText(rememberMeKey) ? rememberMeKey

@@ -43,9 +43,25 @@ included. Tables that already hold data are never overwritten.
 | `weigh_in` | One body-weight reading per week |
 | `mobility_item` / `mobility_log` | Leg-day warm-up/stretch routines and daily ticks |
 
-## Deploy to Fly.io
+## Deploy to Render
 
-The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres (via `DATABASE_URL`) and **requires a login**: it refuses to start without `GYMTRACKER_PASSWORD`.
+The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app **requires a login**: it refuses to start without `GYMTRACKER_PASSWORD`.
+
+**1. Get a database that doesn't expire.** Render's free Postgres is deleted 30 days after creation, so use a free [Neon](https://neon.tech) project instead (or a paid Render Postgres). Copy its connection string (`postgresql://...?sslmode=require`); use the *pooled* one if offered.
+
+**2. Create the service:** Render Dashboard → **New → Blueprint** → connect GitHub and pick `gym-tracker`. Render reads `render.yaml` and asks for:
+- `DATABASE_URL`: the connection string from step 1
+- `GYMTRACKER_USERNAME`: your login name
+- `GYMTRACKER_PASSWORD`: a long password
+
+**3.** Click **Apply**. The first build takes a few minutes. Your site is at `https://gym-tracker-xxxx.onrender.com`.
+
+Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
+On a fresh database the app seeds your exercise library, diet plan and checklists. Data entered locally in H2 is not copied; use **Download backup** to keep a copy.
+
+## Deploy to Fly.io (alternative)
+
+The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres (via `DATABASE_URL`) and login rules are the same as on Render.
 
 1. Install flyctl (`brew install flyctl`, or `curl -L https://fly.io/install.sh | sh`; on Windows `pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"`) and run `fly auth login`.
 2. In the repo folder: `fly launch --no-deploy`. Keep the existing `fly.toml`. Pick a unique app name and the region nearest you. Say **no** to any database it offers.

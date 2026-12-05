@@ -20,6 +20,15 @@ class DatabaseUrlEnvironmentPostProcessorTest {
     }
 
     @Test
+    void convertsANeonStyleUrl() {
+        Map<String, Object> p = DatabaseUrlEnvironmentPostProcessor.convert(
+                "postgresql://neondb_owner:abc123@ep-cool-name-123456-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require");
+        assertThat(p.get("spring.datasource.url")).isEqualTo(
+                "jdbc:postgresql://ep-cool-name-123456-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channelBinding=require");
+        assertThat(p.get("spring.datasource.username")).isEqualTo("neondb_owner");
+    }
+
+    @Test
     void handlesMissingPortAndDatabase() {
         Map<String, Object> p = DatabaseUrlEnvironmentPostProcessor.convert("postgresql://u:pw@db.internal");
         assertThat(p.get("spring.datasource.url")).isEqualTo("jdbc:postgresql://db.internal/postgres");

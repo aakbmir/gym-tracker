@@ -1,0 +1,19 @@
+# Render Blueprint: Dashboard → New → Blueprint → pick this repo.
+# Render asks for the three values marked sync: false when you create it.
+services:
+  - type: web
+    name: gym-tracker
+    runtime: docker
+    plan: free            # sleeps after 15 min idle; the first visit after that takes about a minute
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true      # redeploys on every push to main
+    envVars:
+      - key: DATABASE_URL # postgres://... connection string (Neon, Supabase or a paid Render Postgres)
+        sync: false
+      - key: GYMTRACKER_USERNAME
+        sync: false
+      - key: GYMTRACKER_PASSWORD
+        sync: false
+      - key: GYMTRACKER_REMEMBER_ME_KEY
+        generateValue: true

@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Hosting platforms (Fly.io, Heroku, Render...) hand out the database as
+ * Hosting platforms and database providers (Render, Neon, Supabase, Fly.io...) hand out the database as
  * DATABASE_URL=postgres://user:password@host:5432/dbname?sslmode=require. Spring wants a JDBC URL with
  * the credentials separate, so this converts it before the app starts. Nothing happens when DATABASE_URL
  * is not set: the app keeps its embedded H2 database.
@@ -43,7 +43,8 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         StringBuilder jdbc = new StringBuilder("jdbc:postgresql://").append(uri.getHost());
         if (uri.getPort() > 0) jdbc.append(':').append(uri.getPort());
         jdbc.append(uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/postgres" : uri.getRawPath());
-        if (uri.getRawQuery() != null) jdbc.append('?').append(uri.getRawQuery());
+        String query = jdbcQuery(uri.getRawQuery());
+        if (!query.isEmpty()) jdbc.append('?').append(query);
         props.put("spring.datasource.url", jdbc.toString());
         if (uri.getRawUserInfo() != null) {
             String[] parts = uri.getRawUserInfo().split(":", 2);
@@ -53,6 +54,19 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         // Small machine, pooled (PgBouncer) connection: keep the pool modest.
         props.put("spring.datasource.hikari.maximum-pool-size", "5");
         return props;
+    }
+
+    /** Keeps query parameters, renaming libpq's channel_binding to the JDBC driver's channelBinding. */
+    private static String jdbcQuery(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        for (String pair : raw.split("&")) {
+            if (pair.isEmpty()) continue;
+            if (pair.startsWith("channel_binding=")) pair = "channelBinding=" + pair.substring("channel_binding=".length());
+            if (!out.isEmpty()) out.append('&');
+            out.append(pair);
+        }
+        return out.toString();
     }
 
     private static String decode(String s) { return URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8); }
