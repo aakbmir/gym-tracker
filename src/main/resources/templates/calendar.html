@@ -21,7 +21,7 @@
                 <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
             </div>
             <div class="cal-grid" th:each="week : ${weeks}">
-                <a th:each="c : ${week}" class="cal-cell" th:href="${c.date() == today} ? @{/today} : @{/day/{d}(d=${c.date()})}"
+                <a th:each="c : ${week}" class="cal-cell" th:href="@{/day/{d}(d=${c.date()})}"
                    th:classappend="${(c.inMonth() ? '' : 'out ') + (c.date() == today ? 'today ' : '') + (c.parts().isEmpty() ? '' : 'trained')}">
                     <span class="cal-day" th:text="${c.date().dayOfMonth}">1</span>
                     <span class="cal-parts">

@@ -18,7 +18,7 @@
         <div class="two-col">
             <section class="card">
                 <h2>Workout</h2>
-                <p class="muted" th:if="${workout.isEmpty()}">Rest day — nothing logged.</p>
+                <p class="muted" th:if="${workout.isEmpty()}" th:text="${date.isBefore(today)} ? 'Rest day — nothing logged.' : 'Nothing logged yet.'">Rest day — nothing logged.</p>
                 <div th:each="e : ${workout}" class="day-part" th:style="'--c:' + ${e.key.color}">
                     <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span></h3>
                     <div th:each="x : ${e.value}" class="day-exercise">
@@ -26,7 +26,10 @@
                         <div><span class="set-chip" th:each="s : ${x.value.sets()}" th:text="${@fmt.num(s.weight())} + ' × ' + ${s.reps()}"></span></div>
                     </div>
                 </div>
-                <a class="btn ghost small" th:href="@{/track}">Track a workout</a>
+                <div class="btn-group">
+                    <a class="btn ghost small" th:href="@{/track}">Track a workout</a>
+                    <a class="btn ghost small" th:if="${date == today}" th:href="@{/today}">Today's workout plan →</a>
+                </div>
             </section>
             <section class="card">
                 <div class="card-head">
