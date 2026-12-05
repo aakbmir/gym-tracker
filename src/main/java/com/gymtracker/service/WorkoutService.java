@@ -177,15 +177,15 @@ public class WorkoutService {
         return out;
     }
 
-    public Map<TrainingSplit, LocalDate> lastTrainedBySplit() {
-        Map<TrainingSplit, LocalDate> out = new EnumMap<>(TrainingSplit.class);
+    /** The last date each body part was trained. */
+    public Map<BodyPart, LocalDate> lastTrainedByPart() {
+        Map<BodyPart, LocalDate> out = new EnumMap<>(BodyPart.class);
         db.sql("""
                         select e.body_part, max(s.workout_date) as last_date
                         from set_entry s join exercise e on e.id = s.exercise_id group by e.body_part""")
                 .query(rs -> {
                     LocalDate d = rs.getObject("last_date", LocalDate.class);
-                    out.merge(BodyPart.valueOf(rs.getString("body_part")).getSplit(), d,
-                            (a, b) -> a.isAfter(b) ? a : b);
+                    out.put(BodyPart.valueOf(rs.getString("body_part")), d);
                 });
         return out;
     }

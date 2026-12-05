@@ -32,7 +32,7 @@
                 <div class="kcal-big"><b id="ld-done" th:text="${ticked}">0</b><span th:text="'/ ' + ${total} + ' done'"></span></div>
                 <div class="progress"><span id="ld-bar" th:style="'width:' + (${total} == 0 ? 0 : ${ticked * 100 / total}) + '%'"></span></div>
             </div>
-            <a class="btn primary" th:href="@{/track(part='legs')}">Track leg exercises</a>
+            <a class="btn primary" th:href="@{/track(parts='legs')}">Track leg exercises</a>
         </section>
 
         <div class="meal-grid">

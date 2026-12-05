@@ -37,10 +37,8 @@
                     <p class="all-done" id="tw-all-done" th:classappend="${doneCount == totalCount} ? 'show'">Workout complete — nice work! 💪</p>
                 </div>
                 <div class="btn-group wrap">
-                    <a th:each="s : ${planSplits}" class="btn ghost" th:href="@{/track(part=${s.parts[0].slug})}"
-                       th:text="'Change ' + ${s.displayName} + ' exercises'">Change exercises</a>
-                    <a th:if="${planSplits.contains(T(com.gymtracker.model.TrainingSplit).LEGS) or planSplits.contains(T(com.gymtracker.model.TrainingSplit).GLUTES)}"
-                       class="btn ghost" th:href="@{/legday(date=${date})}">Warm-up &amp; stretches</a>
+                    <a class="btn ghost" th:href="@{/track(parts=${planPartSlugs})}">Change exercises</a>
+                    <a th:if="${hasLegs}" class="btn ghost" th:href="@{/legday(date=${date})}">Warm-up &amp; stretches</a>
                 </div>
             </section>
 

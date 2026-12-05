@@ -31,8 +31,6 @@ public enum BodyPart {
     public String getColor() { return color; }
     public String getInitials() { return initials; }
 
-    /** The split this part is trained in (chest goes with triceps, back with biceps). */
-    public TrainingSplit getSplit() { return TrainingSplit.of(this); }
 
     public static BodyPart fromSlug(String slug) {
         return Arrays.stream(values())

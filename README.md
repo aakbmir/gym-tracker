@@ -81,13 +81,13 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 ## Features
 
-- **Today's Workout**: in Track Workout tick the exercises you'll do (chest picks show triceps too), press *Start workout*, then work through only those — tick each one done (logging sets ticks it automatically) and watch the progress bar.
+- **Today's Workout**: in Track Workout tick the exercises you'll do press *Start workout*, then work through only those — tick each one done (logging sets ticks it automatically) and watch the progress bar.
 
 | Sidebar item | What it does |
 |---|---|
-| **Dashboard** | Today's session from the weekly schedule (Mon Chest+Triceps, Tue Legs A, Wed Back+Biceps, Thu Shoulders, Fri Legs B), days trained this week, today's calories/protein, today's logged exercises, last time each split was trained. |
+| **Dashboard** | Today's session from the weekly schedule (Mon Chest+Triceps, Tue Legs A, Wed Back+Biceps, Thu Shoulders, Fri Legs B), days trained this week, today's calories/protein, today's logged exercises, last time each body part was trained. |
 | **Add Workouts** | One page per body part (Chest, Triceps, Back, Biceps, Shoulders, Legs, Glutes, Abs). Add, edit and delete exercises with equipment, target sets × reps and notes. |
-| **Track Workout** | Pick a body part — its partner is auto-selected (Chest ↔ Triceps, Back ↔ Biceps; Shoulders, Legs, Glutes, Abs are on their own). Every exercise shows when you last did it and your top set. Open an exercise to see **last session set by set (reps + weight)**, your bests, full history, and log today's sets (pre-filled with last time's numbers). Any past date can be logged or edited. |
+| **Track Workout** | Tap the body parts you're training — one, two or any mix; nothing is selected for you. Every exercise shows when you last did it and your top set. Open an exercise to see **last session set by set (reps + weight)**, your bests, full history, and log today's sets (pre-filled with last time's numbers). Any past date can be logged or edited. |
 | **Body Weight** | One weigh-in per week (same day, morning); a second reading in the same Mon–Sun week replaces the first, and the dashboard shows when it is due. The gain rate is a trend line through the last 4 weeks of readings. Shows a chart with the +0.15–0.35 kg/week target band, projections for 74–75 kg (1 Mar 2027) and 77 kg, and the advice from your rules: under 0.15 → add 10–15 g olive oil; 0.15–0.35 → no change; over 0.5 after week 2 → remove ~150 kcal; no gain in 4 weeks at ~2,900 kcal → see the GP. |
 | **Leg Day Checklist** | Warm-up (before) and flexibility (after) tick lists for Legs A (Tue) and Legs B (Fri), saved per day. Opens on the right routine for the day. |
 | **Calendar** | Month view: which body parts you trained each day and calories eaten. Click a day for the full breakdown. |
@@ -98,7 +98,7 @@ Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a p
 
 ```
 src/main/java/com/gymtracker/
-  model/        BodyPart, TrainingSplit (pairings), Exercise, SetEntry, WorkoutSession, Diet*
+  model/        BodyPart, Exercise, SetEntry, WorkoutSession, Diet*
   service/      WorkoutService, DietService, WeightService, MobilityService (SQL via JdbcClient)
   seed/         SeedData (starter content), DataInitializer (seeding + one-time Excel import)
   storage/      ExcelStore — .xlsx reading (import) and writing (backup download)

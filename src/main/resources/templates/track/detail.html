@@ -8,7 +8,7 @@
         <div th:replace="~{fragments/layout :: flash}"></div>
         <header class="page-head">
             <div>
-                <p class="eyebrow"><a th:href="@{/track(part=${part.slug})}" th:text="'Track › ' + ${split.displayName}"></a>
+                <p class="eyebrow"><a th:href="@{/track(parts=${part.slug})}" th:text="'Track › ' + ${part.displayName}"></a>
                     <a th:if="${inPlan}" class="back-today" th:href="@{/today(date=${date})}">← Back to today's workout</a></p>
                 <h1 th:text="${exercise.name}">Bench press</h1>
                 <p class="muted">

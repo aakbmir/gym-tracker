@@ -2,7 +2,6 @@ package com.gymtracker.web;
 
 import com.gymtracker.model.BodyPart;
 import com.gymtracker.model.PlannedExercise;
-import com.gymtracker.model.TrainingSplit;
 import com.gymtracker.service.WorkoutPlanService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -29,13 +28,13 @@ public class TodayWorkoutController {
                        Model model) {
         LocalDate day = date == null ? LocalDate.now() : date;
         Map<BodyPart, List<PlannedExercise>> plan = plans.plan(day);
-        Set<TrainingSplit> splits = new LinkedHashSet<>();
-        plan.keySet().forEach(p -> splits.add(p.getSplit()));
         int[] progress = plans.progress(day);
         model.addAttribute("date", day);
         model.addAttribute("isToday", day.equals(LocalDate.now()));
         model.addAttribute("plan", plan);
-        model.addAttribute("planSplits", splits);
+        model.addAttribute("planParts", plan.keySet());
+        model.addAttribute("planPartSlugs", String.join(",", plan.keySet().stream().map(BodyPart::getSlug).toList()));
+        model.addAttribute("hasLegs", plan.containsKey(BodyPart.LEGS) || plan.containsKey(BodyPart.GLUTES));
         model.addAttribute("doneCount", progress[0]);
         model.addAttribute("totalCount", progress[1]);
         return "today";

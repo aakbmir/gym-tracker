@@ -49,7 +49,7 @@
                 <h2>Today's training</h2>
                 <a class="link" th:href="@{/day/{d}(d=${today})}">Open day view →</a>
             </div>
-            <p class="muted" th:if="${todayWorkout.isEmpty()}">Nothing logged yet today. Pick a split below to get started.</p>
+            <p class="muted" th:if="${todayWorkout.isEmpty()}">Nothing logged yet today. Pick a body part below to get started.</p>
             <div class="day-parts" th:unless="${todayWorkout.isEmpty()}">
                 <div th:each="e : ${todayWorkout}" class="day-part" th:style="'--c:' + ${e.key.color}">
                     <h3><span class="dot"></span><span th:text="${e.key.displayName}">Chest</span></h3>
@@ -64,18 +64,15 @@
         </section>
 
         <section>
-            <h2 class="section-title">Choose today's split</h2>
+            <h2 class="section-title">What are you training?</h2>
             <div class="split-grid">
-                <a th:each="s : ${splits}" class="split-card" th:href="@{/track(part=${s.primary.slug})}">
-                    <div class="split-parts">
-                        <span th:each="p : ${s.parts}" class="chip" th:style="'--c:' + ${p.color}"
-                              th:text="${p.displayName}">Chest</span>
-                    </div>
-                    <h3 th:text="${s.displayName}">Chest &amp; Triceps</h3>
-                    <p class="muted" th:with="d=${lastTrained.get(s)}"
+                <a th:each="p : ${bodyParts}" class="split-card" th:href="@{/track(parts=${p.slug})}" th:style="'--c:' + ${p.color}">
+                    <div class="split-parts"><span class="chip" th:style="'--c:' + ${p.color}" th:text="${p.displayName}">Chest</span></div>
+                    <p class="muted" th:with="d=${lastTrained.get(p)}"
                        th:text="${d == null} ? 'Not trained yet' : 'Last trained ' + ${@fmt.ago(d)} + ' · ' + ${@fmt.shortDate(d)}">Last trained</p>
                 </a>
             </div>
+            <p class="muted small">Pick one here, then add more body parts on the Track Workout page.</p>
         </section>
     </main>
 </div>

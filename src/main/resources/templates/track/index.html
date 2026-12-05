@@ -10,28 +10,24 @@
             <div>
                 <p class="eyebrow" th:text="${@fmt.date(today)}"></p>
                 <h1>Track Workout</h1>
-                <p class="muted">Choose what you're training today. Chest pairs with triceps and back pairs with biceps automatically.</p>
+                <p class="muted">Tap the body parts you're training today — one, two or more. Tap again to remove one.</p>
             </div>
         </header>
 
-        <th:block th:if="${split == null}"><section th:replace="~{fragments/layout :: todayPlan}"></section></th:block>
+        <th:block th:if="${selectedParts.isEmpty()}"><section th:replace="~{fragments/layout :: todayPlan}"></section></th:block>
 
         <section class="card">
-            <h2>1 · Body part</h2>
+            <h2>1 · Body parts</h2>
             <div class="picker">
-                <a th:each="p : ${bodyParts}" th:href="@{/track(part=${p.slug})}" class="pick"
-                   th:classappend="${split != null and split.parts.contains(p)} ? (${p == selected} ? 'selected' : 'selected auto')"
-                   th:style="'--c:' + ${p.color}">
+                <a th:each="p : ${bodyParts}" class="pick" th:classappend="${selectedParts.contains(p)} ? 'selected'"
+                   th:href="${toggleLinks.get(p).isEmpty()} ? @{/track} : @{/track(parts=${toggleLinks.get(p)})}"
+                   th:style="'--c:' + ${p.color}" th:attr="aria-pressed=${selectedParts.contains(p)}">
                     <span class="part-badge" th:text="${p.initials}">C</span>
                     <span th:text="${p.displayName}">Chest</span>
-                    <small th:if="${split != null and split.parts.contains(p) and p != selected}">auto-selected</small>
                 </a>
             </div>
-            <p class="hint" th:if="${selected != null and (selected.name() == 'LEGS' or selected.name() == 'GLUTES')}">
+            <p class="hint" th:if="${selectedParts.contains(T(com.gymtracker.model.BodyPart).LEGS) or selectedParts.contains(T(com.gymtracker.model.BodyPart).GLUTES)}">
                 Leg day: do the <a class="link" th:href="@{/legday}">warm-up &amp; stretch checklist</a> before and after.
-            </p>
-            <p class="hint" th:if="${split != null and split.parts.size() > 1}">
-                <b th:text="${split.displayName}"></b> day — both groups are selected and listed below.
             </p>
         </section>
 
@@ -44,9 +40,9 @@
             <span class="btn primary">Continue →</span>
         </a>
 
-        <form th:if="${split != null}" method="post" th:action="@{/today}" id="choose-form">
+        <form th:unless="${selectedParts.isEmpty()}" method="post" th:action="@{/today}" id="choose-form">
             <input type="hidden" name="date" th:value="${today}">
-            <input type="hidden" name="parts" th:each="p : ${split.parts}" th:value="${p.slug}">
+            <input type="hidden" name="parts" th:each="p : ${selectedParts}" th:value="${p.slug}">
             <section class="card" th:each="e : ${exercisesByPart}" th:style="'--c:' + ${e.key.color}">
                 <div class="card-head">
                     <h2 class="with-badge"><span class="part-badge" th:text="${e.key.initials}"></span>

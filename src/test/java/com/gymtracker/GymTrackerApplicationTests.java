@@ -65,7 +65,7 @@ class GymTrackerApplicationTests {
     void everyPageRenders() throws Exception {
         String today = LocalDate.now().toString();
         for (String url : new String[]{"/", "/workouts", "/workouts/chest", "/workouts/abs", "/track",
-                "/track?part=biceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
+                "/track?parts=biceps", "/track?parts=chest,triceps", "/track/chest/1", "/calendar", "/calendar?month=2026-01",
                 "/day/" + today, "/diet", "/diet?date=2026-01-01", "/diet/plan", "/weight", "/legday", "/today", "/today?date=2026-01-01"}) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
@@ -120,11 +120,26 @@ class GymTrackerApplicationTests {
     }
 
     @Test
-    void pickingBicepsAutoSelectsBack() throws Exception {
-        mvc.perform(get("/track?part=biceps"))
-                .andExpect(content().string(containsString("Back &amp; Biceps")))
-                .andExpect(content().string(containsString("Lat Pulldown")))
-                .andExpect(content().string(containsString("Barbell Curl")));
+    void onlyTheBodyPartsYouPickAreSelected() throws Exception {
+        String curl = workouts.exercises(BodyPart.BICEPS).get(0).name();
+        String row = workouts.exercises(BodyPart.BACK).get(0).name();
+        String bench = workouts.exercises(BodyPart.CHEST).get(0).name();
+        // Biceps alone: no back exercises.
+        mvc.perform(get("/track?parts=biceps"))
+                .andExpect(content().string(containsString(curl)))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(row))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("auto-selected"))));
+        // Any mix you choose, e.g. chest + biceps.
+        mvc.perform(get("/track?parts=chest,biceps"))
+                .andExpect(content().string(containsString(curl)))
+                .andExpect(content().string(containsString(bench)))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(row))))
+                .andExpect(content().string(containsString("name=\"parts\" value=\"chest\"")))
+                .andExpect(content().string(containsString("name=\"parts\" value=\"biceps\"")));
+        // The old single-part link still works and selects only that part.
+        mvc.perform(get("/track?part=chest"))
+                .andExpect(content().string(containsString(bench)))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(workouts.exercises(BodyPart.TRICEPS).get(0).name()))));
     }
 
     @Test

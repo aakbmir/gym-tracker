@@ -117,7 +117,7 @@
                 <a class="btn primary" th:if="${todayPlan.parts().contains(T(com.gymtracker.model.BodyPart).LEGS)}"
                    th:href="@{/legday}">Warm-up &amp; stretch checklist</a>
                 <a th:each="p : ${todayPlan.parts()}" class="btn part-btn" th:style="'--c:' + ${p.color}"
-                   th:href="@{/track(part=${p.slug})}"><span class="dot"></span><span th:text="'Track ' + ${p.displayName}"></span></a>
+                   th:href="@{/track(parts=${p.slug})}"><span class="dot"></span><span th:text="'Track ' + ${p.displayName}"></span></a>
             </div>
             <div class="week-strip">
                 <div th:each="d : ${week}" class="week-day" th:classappend="${(d == todayPlan ? 'current ' : '') + (d.isRest() ? 'rest' : '')}">

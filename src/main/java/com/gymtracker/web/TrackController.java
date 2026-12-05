@@ -10,12 +10,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-/** "Track Workout": pick a body part (its partner is auto-selected), then log sets per exercise. */
+/** "Track Workout": pick the body parts to train, choose exercises, then log sets per exercise. */
 @Controller
 @RequestMapping("/track")
 public class TrackController {
@@ -28,28 +25,46 @@ public class TrackController {
         this.plans = plans;
     }
 
+    /**
+     * Pick any body parts (one, two or more), each on its own. {@code ?parts=chest,triceps}; {@code ?part=chest}
+     * is accepted too. Each picker tile links to the same page with that part added or removed.
+     */
     @GetMapping
-    public String index(@RequestParam(required = false) String part, Model model) {
+    public String index(@RequestParam(required = false) List<String> parts,
+                        @RequestParam(required = false) String part, Model model) {
         LocalDate today = LocalDate.now();
         int[] progress = plans.progress(today);
         model.addAttribute("planDone", progress[0]);
         model.addAttribute("planTotal", progress[1]);
         model.addAttribute("plannedIds", plans.plannedIds(today));
-        if (part != null && !part.isBlank()) {
-            BodyPart bp = BodyPart.fromSlug(part);
-            TrainingSplit split = bp.getSplit();
-            Map<BodyPart, List<Exercise>> exercises = new LinkedHashMap<>();
-            Map<BodyPart, Map<Integer, WorkoutSession>> last = new LinkedHashMap<>();
-            for (BodyPart p : split.getParts()) {
-                exercises.put(p, service.exercises(p));
-                last.put(p, service.lastSessions(p));
-            }
-            model.addAttribute("selected", bp);
-            model.addAttribute("split", split);
-            model.addAttribute("exercisesByPart", exercises);
-            model.addAttribute("lastByPart", last);
+
+        Set<BodyPart> selected = EnumSet.noneOf(BodyPart.class);
+        if (parts != null) parts.stream().filter(s -> s != null && !s.isBlank()).map(String::trim)
+                .forEach(s -> selected.add(BodyPart.fromSlug(s)));
+        if (part != null && !part.isBlank()) selected.add(BodyPart.fromSlug(part));
+
+        Map<BodyPart, String> toggleLinks = new LinkedHashMap<>();
+        for (BodyPart p : BodyPart.values()) {
+            Set<BodyPart> next = EnumSet.noneOf(BodyPart.class);
+            next.addAll(selected);
+            if (!next.remove(p)) next.add(p);
+            toggleLinks.put(p, slugs(next));
         }
+        Map<BodyPart, List<Exercise>> exercises = new LinkedHashMap<>();
+        Map<BodyPart, Map<Integer, WorkoutSession>> last = new LinkedHashMap<>();
+        for (BodyPart p : selected) {
+            exercises.put(p, service.exercises(p));
+            last.put(p, service.lastSessions(p));
+        }
+        model.addAttribute("selectedParts", selected);
+        model.addAttribute("toggleLinks", toggleLinks);
+        model.addAttribute("exercisesByPart", exercises);
+        model.addAttribute("lastByPart", last);
         return "track/index";
+    }
+
+    private static String slugs(Collection<BodyPart> parts) {
+        return String.join(",", parts.stream().map(BodyPart::getSlug).toList());
     }
 
     @GetMapping("/{part}/{id}")
@@ -74,7 +89,6 @@ public class TrackController {
         }
 
         model.addAttribute("part", bp);
-        model.addAttribute("split", bp.getSplit());
         model.addAttribute("exercise", ex);
         model.addAttribute("date", day);
         model.addAttribute("history", history);

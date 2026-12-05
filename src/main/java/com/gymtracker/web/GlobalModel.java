@@ -2,7 +2,6 @@ package com.gymtracker.web;
 
 import com.gymtracker.model.BodyPart;
 import com.gymtracker.model.NotFoundException;
-import com.gymtracker.model.TrainingSplit;
 import com.gymtracker.model.WeeklySchedule;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -26,8 +25,6 @@ public class GlobalModel {
     @ModelAttribute("bodyParts")
     public List<BodyPart> bodyParts() { return BodyPart.all(); }
 
-    @ModelAttribute("splits")
-    public TrainingSplit[] splits() { return TrainingSplit.values(); }
 
     @ModelAttribute("currentPath")
     public String currentPath(HttpServletRequest request) { return request.getRequestURI(); }

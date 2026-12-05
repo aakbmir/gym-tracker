@@ -13,8 +13,8 @@
                     <span th:text="${part.displayName}">Chest</span></h1>
                 <p class="muted" th:text="${exercises.size()} + ' exercises'"></p>
             </div>
-            <a class="btn primary" th:href="@{/track(part=${part.slug})}"
-               th:text="'Track ' + ${part.split.displayName}">Track</a>
+            <a class="btn primary" th:href="@{/track(parts=${part.slug})}"
+               th:text="'Track ' + ${part.displayName}">Track</a>
         </header>
 
         <section class="card">

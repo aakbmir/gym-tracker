@@ -28,7 +28,7 @@ public class DashboardController {
         var week = workouts.trainedDays(today.minusDays(6), today);
         model.addAttribute("daysTrainedThisWeek", week.size());
         model.addAttribute("todayWorkout", workouts.day(today));
-        model.addAttribute("lastTrained", workouts.lastTrainedBySplit());
+        model.addAttribute("lastTrained", workouts.lastTrainedByPart());
         model.addAttribute("exerciseCount", workouts.exerciseCount());
         var dietDay = diet.day(today);
         model.addAttribute("dietDay", dietDay);
