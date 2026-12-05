@@ -45,10 +45,10 @@ public class DataCopy implements ApplicationRunner {
     private final boolean replace;
 
     public DataCopy(DataSource target, TransactionTemplate tx,
-                    @Value("${gymtracker.copy-from:}") String from,
+                    @Value("${GYMTRACKER_COPY_FROM:${gymtracker.copy-from:}}") String from,
                     @Value("${gymtracker.copy-from-username:sa}") String fromUser,
                     @Value("${gymtracker.copy-from-password:}") String fromPassword,
-                    @Value("${gymtracker.copy-replace:false}") boolean replace) {
+                    @Value("${GYMTRACKER_COPY_REPLACE:${gymtracker.copy-replace:false}}") boolean replace) {
         this.target = target;
         this.tx = tx;
         this.from = from;

@@ -1,5 +1,5 @@
 # Render Blueprint: Dashboard → New → Blueprint → pick this repo.
-# Render asks for the three values marked sync: false when you create it.
+# Render asks for the values marked sync: false when you create it.
 services:
   - type: web
     name: gym-tracker
@@ -9,7 +9,13 @@ services:
     healthCheckPath: /health
     autoDeploy: true      # redeploys on every push to main
     envVars:
-      - key: DATABASE_URL # postgres://... connection string (Neon, Supabase or a paid Render Postgres)
+      - key: DB_URL       # jdbc:postgresql://<host>/<database>?sslmode=require
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SCHEMA    # e.g. gym: the app's own schema, so it can share a database with another app
         sync: false
       - key: GYMTRACKER_USERNAME
         sync: false

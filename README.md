@@ -27,11 +27,14 @@ To build a standalone jar for hosting: `./mvnw package` → `target/gym-tracker-
 | Where | Configuration |
 |---|---|
 | Your computer (default) | Embedded H2 database file `data/gymtracker.mv.db`. Nothing to set up. Not committed to git. |
-| Hosted / PostgreSQL | Set `SPRING_DATASOURCE_URL=jdbc:postgresql://host:5432/dbname`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`. |
+| PostgreSQL | Set `DB_URL=jdbc:postgresql://host:5432/dbname?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, and optionally `DB_SCHEMA` (e.g. `gym`, to keep the tables in their own schema when the database is shared with another app). |
+
+Set these as environment variables (Render, Fly) or, on your computer, in `config/application.properties`
+(copy `config/application.properties.example`; the file is git-ignored, so the password stays off GitHub).
 
 The schema is created and upgraded automatically by Flyway (`src/main/resources/db/migration`).
 On first start with an empty database the app fills it with the lean-bulk exercise library, diet
-plan and leg-day routines. If Excel files from the earlier file-based version are in `data/`
+plan and leg-day warm-ups/stretches. If Excel files from the earlier file-based version are in `data/`
 (`chest.xlsx`, `diet.xlsx`, `bodyweight.xlsx`, `mobility.xlsx`, …) they are imported instead, logs
 included. Tables that already hold data are never overwritten.
 
@@ -46,56 +49,45 @@ included. Tables that already hold data are never overwritten.
 
 The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app **requires a login**: it refuses to start without `GYMTRACKER_PASSWORD`.
 
-**1. Get a database that doesn't expire.** Render's free Postgres is deleted 30 days after creation, so use a free [Neon](https://neon.tech) project instead (or a paid Render Postgres). Copy its connection string (`postgresql://...?sslmode=require`); use the *pooled* one if offered.
+**1. Get a database that doesn't expire.** Render's free Postgres is deleted 30 days after creation, so use a paid Render Postgres or a free [Neon](https://neon.tech) project. Note its host, database name, user and password.
 
 **2. Create the service:** Render Dashboard → **New → Blueprint** → connect GitHub and pick `gym-tracker`. Render reads `render.yaml` and asks for:
-- `DATABASE_URL`: the connection string from step 1
+- `DB_URL`: `jdbc:postgresql://<host>/<database>?sslmode=require`
+- `DB_USERNAME`, `DB_PASSWORD`: the database user and password
+- `DB_SCHEMA`: `gym` (any name; keeps the tables apart if the database is shared)
 - `GYMTRACKER_USERNAME`: your login name
 - `GYMTRACKER_PASSWORD`: a long password
 
 **3.** Click **Apply**. The first build takes a few minutes. Your site is at `https://gym-tracker-xxxx.onrender.com`.
 
 Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
-On a fresh database the app seeds your exercise library, diet plan and checklists. Data entered locally in H2 is not copied; use **Download backup** to keep a copy.
+On a fresh database the app seeds your exercise library and diet plan. To bring the data you entered locally, see below.
+To change the database later: service → **Environment** → edit the `DB_*` values → **Save, rebuild, and deploy**.
 
 ## Move your local data to another database
 
-**Easiest (IntelliJ or `./run.sh`):** copy `config/application.properties.example` to `config/application.properties`,
-fill in the database details, uncomment `gymtracker.copy-from` for one start, then comment it out again. That file is
-git-ignored and overrides the built-in settings. Or use environment variables as below.
+Everything you saved on localhost is in `data/gymtracker.mv.db`. To copy it into a PostgreSQL database, start the
+app **once on your computer** pointed at that database with the copy switch on:
 
-Everything you saved on localhost is in `data/gymtracker.mv.db`. To copy it into another PostgreSQL database
-(for example the one the Render app uses), start the app **once on your computer** pointed at the new database,
-with `GYMTRACKER_COPY_FROM` naming the local file. It brings the file up to date, copies every table with its ids,
-then carries on running against the new database. The copy refuses to run if the target already holds gym-tracker
-data (`GYMTRACKER_COPY_REPLACE=true` deletes that data first).
+1. Copy `config/application.properties.example` to `config/application.properties` and fill in `DB_URL`,
+   `DB_USERNAME`, `DB_PASSWORD`, `DB_SCHEMA`.
+2. Uncomment the `GYMTRACKER_COPY_FROM=...` line and start the app (IntelliJ or `./run.sh`). It brings the local
+   file up to date, copies every table with its ids and logs `Data copy finished`.
+3. Check your data at http://localhost:8080, stop the app and comment the `GYMTRACKER_COPY_FROM` line out again.
 
-Sharing a database with another app: put the gym tracker in its own schema (`?currentSchema=gym` in the URL plus
-`SPRING_FLYWAY_SCHEMAS=gym`) so neither app touches the other's tables or migration history.
-
-```bash
-./mvnw -DskipTests package
-SPRING_DATASOURCE_URL='jdbc:postgresql://<host>/<database>?currentSchema=gym&sslmode=require' \
-SPRING_DATASOURCE_USERNAME='<user>' SPRING_DATASOURCE_PASSWORD='<password>' SPRING_FLYWAY_SCHEMAS=gym \
-GYMTRACKER_COPY_FROM='jdbc:h2:file:./data/gymtracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH' \
-java -jar target/gym-tracker-0.1.0.jar
-```
-
-Look for `Data copy finished` in the log, check the pages, stop it, and never set `GYMTRACKER_COPY_FROM` on Render.
-Then give Render the same `SPRING_DATASOURCE_*` and `SPRING_FLYWAY_SCHEMAS` values and remove `DATABASE_URL`.
-The local file is left as it was (apart from schema updates), so you still have it as a backup.
+The copy refuses to run if the target already holds gym-tracker data (`GYMTRACKER_COPY_REPLACE=true` deletes that
+data first). Never set `GYMTRACKER_COPY_FROM` on Render. The local file stays as it was, as a backup.
 
 ## Deploy to Fly.io (alternative)
 
-The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres (via `DATABASE_URL`) and login rules are the same as on Render.
+The repo has a `Dockerfile` and `fly.toml`. On Fly the app uses Fly Managed Postgres and login rules are the same as on Render.
 
 1. Install flyctl (`brew install flyctl`, or `curl -L https://fly.io/install.sh | sh`; on Windows `pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"`) and run `fly auth login`.
 2. In the repo folder: `fly launch --no-deploy`. Keep the existing `fly.toml`. Pick a unique app name and the region nearest you. Say **no** to any database it offers.
-3. Create the database and attach it (this sets the `DATABASE_URL` secret):
+3. Create the database (`fly mpg create`, same region, smallest plan), read its host, database, user and password
+   (`fly mpg status <cluster-id>` or the Fly dashboard), and set them:
    ```
-   fly mpg create            # choose the same region and the smallest plan; see fly mpg create --help
-   fly mpg list              # copy the cluster ID
-   fly mpg attach <cluster-id> -a <your-app-name>
+   fly secrets set DB_URL='jdbc:postgresql://<host>:5432/<database>?sslmode=require' DB_USERNAME=<user> DB_PASSWORD=<password>
    ```
 4. Set your login: `fly secrets set GYMTRACKER_USERNAME=<name> GYMTRACKER_PASSWORD=<long password>`
 5. `fly deploy`, then `fly open`.
