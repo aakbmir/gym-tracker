@@ -11,7 +11,15 @@
 </head>
 <body>
 
-<aside class="sidebar" th:fragment="sidebar" th:with="cp=${currentPath ?: ''}">
+<th:block th:fragment="sidebar">
+<header class="mobile-bar">
+    <button type="button" class="menu-btn" data-nav-open aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="brand" th:href="@{/}"><span class="logo">GT</span><span>Gym Tracker</span></a>
+</header>
+<div class="nav-backdrop" data-nav-close></div>
+<aside class="sidebar" id="sidebar" th:with="cp=${currentPath ?: ''}">
+    <button type="button" class="menu-close" data-nav-close aria-label="Close menu">✕</button>
     <a class="brand" th:href="@{/}">
         <span class="logo">GT</span>
         <span>Gym Tracker</span>
@@ -69,6 +77,21 @@
                 try { localStorage.setItem(key, g.open ? 'open' : 'closed'); } catch (e) {}
             });
         });
+
+        // Phone: the sidebar slides in from the left.
+        (function () {
+            var body = document.body, openBtn = document.querySelector('[data-nav-open]');
+            function setOpen(on) {
+                body.classList.toggle('nav-open', on);
+                if (openBtn) openBtn.setAttribute('aria-expanded', on);
+            }
+            if (openBtn) openBtn.addEventListener('click', function () { setOpen(true); });
+            document.querySelectorAll('[data-nav-close]').forEach(function (el) {
+                el.addEventListener('click', function () { setOpen(false); });
+            });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+            window.addEventListener('pageshow', function () { setOpen(false); });
+        })();
     </script>
     <div class="sidebar-foot">
         <a th:href="@{/export}" class="backup-link">⤓ Download backup (.xlsx)</a>
@@ -77,6 +100,7 @@
         </form>
     </div>
 </aside>
+</th:block>
 
 <div th:fragment="flash" th:if="${flash}" class="flash" th:text="${flash}">Saved.</div>
 
