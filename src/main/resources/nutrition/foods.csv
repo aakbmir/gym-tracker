@@ -68,10 +68,11 @@ corn;corn|sweet corn|sweetcorn;86;3.3;19;1.4;cup=145
 chicken_breast;chicken breast|chicken|chicken fillet|skinless chicken breast;120;22.5;0;2.6;piece=170;chicken_breast_cooked
 chicken_breast_cooked;cooked chicken breast|grilled chicken|grilled chicken breast|cooked chicken|roast chicken;165;31;0;3.6;piece=120
 chicken_thigh;chicken thigh;121;19.7;0;4.1;piece=110
-turkey;turkey|turkey breast|turkey mince;114;23.7;0;1.5
+turkey;turkey|turkey breast|turkey mince;114;23.7;0;1.5;piece=150
 beef_mince;beef mince|minced beef|ground beef|lean beef mince|keema;137;21.4;0;5.5
-beef;beef|steak|beef steak|sirloin;158;20.9;0;7.7
-lamb;lamb|mutton;282;16.6;0;23.4
+beef;beef|steak|beef steak|sirloin|ribeye|rib eye|tenderloin|fillet steak;158;20.9;0;7.7;piece=200;beef_cooked
+beef_cooked;cooked steak|grilled steak|cooked beef|beef steak cooked;250;26;0;16;piece=180
+lamb;lamb|mutton|lamb chop;282;16.6;0;23.4;piece=150
 salmon;salmon|salmon fillet;208;20.4;0;13.4;piece=120
 tuna;tuna|canned tuna|tuna in water|tinned tuna;116;25.5;0;0.8;piece=95
 white_fish;white fish|cod|tilapia|basa|hake;82;17.8;0;0.7;piece=120
@@ -121,3 +122,76 @@ cola;cola|coke|soft drink|soda;42;0;10.6;0;cup=330
 mayonnaise;mayonnaise|mayo;680;1;0.6;75;tbsp=14
 ketchup;ketchup|tomato sauce;112;1.7;26;0.1;tbsp=17
 soy_sauce;soy sauce;53;8.1;4.9;0.6;tbsp=16
+# Dishes, fast food and drinks: typical values per 100 g; piece = one usual serving (so "burger" alone works).
+pork;pork|pork chop|pork loin;143;21;0;6;piece=200
+bacon;bacon|bacon rasher;541;37;1.4;42;slice=8|piece=8
+sausage;sausage;301;12;2;27;piece=75
+ham;ham;145;21;1.5;6;slice=28|piece=28
+burger;burger|hamburger|beef burger;250;13;24;11;piece=220
+cheeseburger;cheeseburger|cheese burger;265;14;22;13;piece=230
+chicken_burger;chicken burger|chicken sandwich|crispy chicken burger;240;13;24;10;piece=200
+veggie_burger;veggie burger|vegetarian burger|bean burger;200;8;26;7;piece=200
+burger_patty;burger patty|beef patty;250;17;0;20;piece=113
+pizza;pizza|margherita|margherita pizza|cheese pizza;266;11;33;10;slice=107|piece=107
+pepperoni_pizza;pepperoni pizza|meat pizza;290;12;32;12;slice=110|piece=110
+fries;fries|french fries|chips|potato wedge;312;3.4;41;15;piece=117|cup=60
+fried_chicken;fried chicken|chicken fried|kfc;260;19;10;16;piece=150
+nugget;nugget|chicken nugget;296;15;18;18;piece=17
+wing;chicken wing|wing|buffalo wing;254;24;0;17;piece=35
+shawarma;shawarma|chicken shawarma|shawarma wrap;220;13;22;9;piece=300
+kebab;kebab|doner|doner kebab|gyro;215;13;18;10;piece=300
+seekh_kebab;seekh kebab|shish kebab|chicken tikka|tikka;180;22;3;9;piece=40
+falafel;falafel;333;13.3;31.8;17.8;piece=17
+sandwich;sandwich|club sandwich;250;11;30;9;piece=200
+sub;sub|sub sandwich|subway;200;11;26;6;piece=230
+hot_dog;hot dog|hotdog;290;10;24;17;piece=100
+burrito;burrito;206;8.5;26;7.5;piece=300
+taco;taco;226;9;20;12;piece=100
+quesadilla;quesadilla;290;13;25;15;piece=180
+biryani;biryani|chicken biryani|mutton biryani|biriyani;170;8;22;6;piece=350
+fried_rice;fried rice|egg fried rice|chicken fried rice;163;6;25;4.5;piece=300
+butter_chicken;butter chicken|chicken makhani|chicken tikka masala;150;12;5;9;piece=250
+curry;curry|chicken curry|meat curry|chicken karahi|karahi;130;12;4;7;piece=250
+paneer_curry;paneer butter masala|paneer masala|palak paneer|shahi paneer;210;9;8;16;piece=250
+chole;chole|chana masala|chickpea curry;140;6;18;5;piece=200
+dal_cooked;dal fry|dal tadka|dal makhani|cooked dal;110;6;14;3.5;piece=200|cup=200
+pulao;pulao|pilaf|veg pulao;160;3.5;25;5;piece=250
+khichdi;khichdi;120;4.5;20;2.5;piece=300
+samosa;samosa;262;5;32;13;piece=60
+pakora;pakora|pakoda|bhaji|onion bhaji;280;6;25;17;piece=25
+dosa;dosa|plain dosa;168;3.9;29;3.7;piece=100
+masala_dosa;masala dosa;180;4;27;6;piece=200
+idli;idli;130;4;27;0.4;piece=40
+poha;poha;158;3;27;4;piece=200
+upma;upma;170;4;25;6;piece=200
+spaghetti_bolognese;spaghetti bolognese|bolognese|pasta bolognese;130;7;15;4.5;piece=350
+lasagna;lasagna|lasagne;135;7.5;13;6;piece=250
+mac_cheese;mac and cheese|mac n cheese|macaroni cheese;164;6.5;19;7;piece=200
+alfredo;alfredo|fettuccine alfredo|creamy pasta;180;6;20;8;piece=300
+ramen;ramen|noodle soup|pho;90;4;12;3;piece=500
+sushi;sushi|sushi roll|maki|nigiri;145;6;22;3.5;piece=30
+stir_fry;stir fry|chicken stir fry;120;10;8;5;piece=300
+shakshuka;shakshuka;100;6;5;6;piece=300
+caesar_salad;caesar salad|chicken caesar salad;150;9;7;10;piece=250
+greek_salad;greek salad;100;3;5;8;piece=250
+soup;soup|lentil soup|chicken soup|tomato soup;45;2.5;6;1.2;piece=300|cup=245
+pita;pita|pita bread|pitta;275;9.1;55.7;1.2;piece=60
+pancake;pancake;227;6.4;28;10;piece=75
+waffle;waffle;291;7.9;33;14;piece=75
+french_toast;french toast;229;7.7;25;11;slice=65|piece=65
+croissant;croissant;406;8.2;45;21;piece=60
+muffin;muffin|cupcake;377;5;51;17;piece=110
+donut;donut|doughnut;452;4.9;51;25;piece=60
+cookie;cookie|biscuit;488;5;64;24;piece=15
+brownie;brownie;466;6;50;29;piece=60
+cake;cake|chocolate cake|cheesecake;371;4.5;53;16;slice=80|piece=80
+ice_cream;ice cream|gelato;207;3.5;24;11;scoop=70|cup=130|piece=70
+milk_chocolate;chocolate|milk chocolate|chocolate bar;535;7.7;59;30;piece=45
+crisps;crisp|potato crisp|potato chip|lays;536;7;53;34;piece=30
+popcorn;popcorn;387;13;78;4.5;cup=8|piece=30
+smoothie;smoothie|fruit smoothie;70;1.5;15;0.5;cup=240|piece=350
+milkshake;milkshake|shake;112;3.4;18;3;cup=240|piece=350
+latte;latte|cappuccino|flat white;54;3;4.6;2.6;cup=240|piece=350
+beer;beer|lager;43;0.5;3.6;0;piece=330|cup=240
+wine;wine|red wine|white wine;83;0.1;2.6;0;piece=150|cup=150
+energy_drink;energy drink|red bull|monster;45;0;11;0;piece=250

@@ -50,7 +50,7 @@ public class NutritionService {
     private static final Pattern BRACKETS = Pattern.compile("\\([^)]*\\)");
     private static final Pattern AMOUNT = Pattern.compile(
             "(\\d+(?:\\.\\d+)?(?:/\\d+)?|½|¼|¾|half|one|two|three|four|five|six|a|an)\\s*"
-                    + "(kg|kgs|g|gm|gms|grams?|ml|millilit(?:re|er)s?|l|lit(?:re|er)s?|scoops?|slices?|tbsps?|tablespoons?|tsps?|teaspoons?|cups?|pcs?|pieces?|x)?(?![a-z])");
+                    + "(kg|kgs|g|gm|gms|grams?|ml|millilit(?:re|er)s?|l|lit(?:re|er)s?|scoops?|slices?|tbsps?|tablespoons?|tsps?|teaspoons?|cups?|pcs?|pieces?|servings?|plates?|bowls?|portions?|x)?(?![a-z])");
     private static final Set<String> COOKED_WORDS =
             Set.of("cooked", "boiled", "steamed", "grilled", "roasted", "baked");
     private static final Map<String, Double> WORD_NUMBERS = Map.of(
@@ -72,11 +72,18 @@ public class NutritionService {
     public Estimate estimate(String food, String quantity) {
         String trimmedQuantity = quantity == null ? "" : quantity.trim();
         String trimmedFood = food == null ? "" : food.trim();
-        List<String> parts = trimmedQuantity.isEmpty() ? List.of(trimmedFood) : split(trimmedQuantity);
+        List<String> parts = split(trimmedQuantity.isEmpty() ? trimmedFood : trimmedQuantity);
         List<Line> lines = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         for (String part : parts) {
             if (part.isBlank()) continue;
+            // "cheeseburger and fries" is two foods, "mac and cheese" is one: split on "and" only if every piece is
+            // known.
+            List<Line> pieces = splitOnAnd(part, trimmedFood);
+            if (pieces != null) {
+                lines.addAll(pieces);
+                continue;
+            }
             boolean amountOnly = isAmountOnly(part);
             Line line = line(part, null);
             // Just an amount ("200 g", "3"): the food name says what it is ("Oats" + "60 g, milk 200 ml").
@@ -164,7 +171,11 @@ public class NutritionService {
         }
 
         Double grams(Food food) {
-            if (unit == null || unit.startsWith("p") || unit.equals("x")) {
+            if (unit == null
+                    || unit.startsWith("p")
+                    || unit.startsWith("serv")
+                    || unit.startsWith("bowl")
+                    || unit.equals("x")) {
                 Double piece = food.units().get("piece");
                 return piece == null ? null : value * piece;
             }
@@ -275,9 +286,21 @@ public class NutritionService {
             } else current.append(character);
         }
         out.add(current.toString());
-        List<String> result = new ArrayList<>();
-        for (String part : out) result.addAll(Arrays.asList(part.split("(?i)\\s+(?:and|&)\\s+")));
-        return result;
+        return out;
+    }
+
+    /** The lines of "a and b" when every piece is a known food with a known amount; otherwise null. */
+    private List<Line> splitOnAnd(String part, String foodName) {
+        String[] pieces = part.split("(?i)\\s+(?:and|&|with)\\s+");
+        if (pieces.length < 2) return null;
+        List<Line> out = new ArrayList<>();
+        for (String piece : pieces) {
+            Line pieceLine = line(piece, null);
+            if (pieceLine == null && isAmountOnly(piece) && !foodName.isEmpty()) pieceLine = line(piece, foodName);
+            if (pieceLine == null) return null;
+            out.add(pieceLine);
+        }
+        return out;
     }
 
     private static double round1(double value) {

@@ -60,7 +60,26 @@ class NutritionServiceTest {
         assertThat(estimate.calories()).isEqualTo(114);
         assertThat(nutrition.estimate("Rice", "2").complete()).isFalse(); // a count of rice means nothing
         assertThat(nutrition.estimate("Mystery bar", "").complete()).isFalse();
-        assertThat(nutrition.estimate("Dragonfruit smoothie", "300 ml").unknown())
-                .containsExactly("Dragonfruit smoothie 300 ml");
+        assertThat(nutrition.estimate("Dragonfruit stew", "300 ml").unknown())
+                .containsExactly("Dragonfruit stew 300 ml");
+    }
+
+    @Test
+    void dishesWithoutAnAmountUseOneServing() {
+        assertThat(nutrition.estimate("Burger", "").calories()).isEqualTo(550);
+        assertThat(nutrition.estimate("Steak", "").calories()).isEqualTo(316); // 200 g raw
+        assertThat(nutrition.estimate("Chicken biryani", "1 plate").calories()).isEqualTo(595);
+        assertThat(nutrition.estimate("Pizza", "2 slices").calories()).isEqualTo(569);
+        assertThat(nutrition.estimate("Grilled steak", "200 g").calories()).isEqualTo(500);
+    }
+
+    @Test
+    void andSplitsOnlyWhenEveryPieceIsAFood() {
+        assertThat(nutrition.estimate("Cheeseburger and fries", "").lines()).hasSize(2);
+        assertThat(nutrition.estimate("Mac and cheese", "").lines())
+                .singleElement()
+                .satisfies(line -> assertThat(line.food()).isEqualToIgnoringCase("mac and cheese"));
+        assertThat(nutrition.estimate("Oats", "60 g and milk 200 ml").calories())
+                .isEqualTo(227 + 122);
     }
 }
