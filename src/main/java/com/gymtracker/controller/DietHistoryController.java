@@ -32,12 +32,14 @@ public class DietHistoryController {
     public String history(@RequestParam(defaultValue = "30") int range, Model model) {
         int rangeDays = RANGES.contains(range) ? range : 30;
         LocalDate today = LocalDate.now();
-        LocalDate from = today.minusDays(rangeDays == 0 ? 6 : rangeDays - 1);
+        // Today is left out until it is over: a half-eaten day would pull the averages down.
+        LocalDate last = today.minusDays(1);
+        LocalDate from = last.minusDays(rangeDays == 0 ? 6 : rangeDays - 1);
         if (rangeDays == 0) {
-            LocalDate first = diet.firstLogDate().orElse(today);
+            LocalDate first = diet.firstLogDate().orElse(last);
             if (first.isBefore(from)) from = first;
         }
-        List<DietDayTotal> days = diet.totalsBetween(from, today);
+        List<DietDayTotal> days = diet.totalsBetween(from, last);
         DietDay plan = diet.day(today);
         int planned = plan.plannedCalories();
 
@@ -77,7 +79,7 @@ public class DietHistoryController {
         List<Map<String, Object>> chart = new ArrayList<>();
         Map<LocalDate, DietDayTotal> byDate = new HashMap<>();
         days.forEach(day -> byDate.put(day.date(), day));
-        for (LocalDate date = from; !date.isAfter(today); date = date.plusDays(1)) {
+        for (LocalDate date = from; !date.isAfter(last); date = date.plusDays(1)) {
             DietDayTotal dayTotal = byDate.get(date);
             Map<String, Object> point = new LinkedHashMap<>();
             point.put("date", date.toString());
@@ -95,7 +97,7 @@ public class DietHistoryController {
         model.addAttribute("range", rangeDays);
         model.addAttribute("ranges", RANGES);
         model.addAttribute("from", from);
-        model.addAttribute("spanDays", ChronoUnit.DAYS.between(from, today) + 1);
+        model.addAttribute("spanDays", ChronoUnit.DAYS.between(from, last) + 1);
         model.addAttribute("days", newestFirst);
         model.addAttribute("weeks", weeks);
         model.addAttribute("planned", planned);

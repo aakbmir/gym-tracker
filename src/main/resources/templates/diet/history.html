@@ -9,7 +9,7 @@
             <div>
                 <p class="eyebrow">Diet</p>
                 <h1>Diet History</h1>
-                <p class="muted" th:text="'Calories you ate each day, against your plan of ' + ${#numbers.formatInteger(planned, 1, 'COMMA')} + ' kcal.'">Calories you ate each day.</p>
+                <p class="muted" th:text="'Calories you ate each day, against your plan of ' + ${#numbers.formatInteger(planned, 1, 'COMMA')} + ' kcal. Today is added once the day is over.'">Calories you ate each day.</p>
             </div>
             <div class="seg" role="group" aria-label="Time range">
                 <a th:each="r : ${ranges}" class="seg-btn" th:classappend="${r == range} ? 'active'"
