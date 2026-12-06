@@ -21,7 +21,7 @@
                     <span class="status-icon" aria-hidden="true" th:text="${report.weighedThisWeek()} ? '✓' : '!'">!</span>
                     <span th:text="${report.weighedThisWeek()} ? 'Done this week' : 'Due this week'">Due</span></span>
             </div>
-            <form method="post" th:action="@{/weight}" class="form-row">
+            <form method="post" th:action="@{/body-weight/add}" class="form-row">
                 <label>Date<input type="date" name="date" th:value="${today}" th:max="${today}" required></label>
                 <label class="narrow">Weight (kg)<input name="weight" type="number" step="0.05" min="30" max="250" required
                                                        inputmode="decimal" th:value="${lastWeight}" autofocus></label>
@@ -88,7 +88,7 @@
                     <td th:text="${p.change() == null} ? '—' : ${@fmt.signed(p.change())} + ' kg'"></td>
                     <td class="muted hide-sm" th:text="${p.notes()}"></td>
                     <td class="right actions">
-                        <form method="post" th:action="@{/weight/delete}" th:data-confirm="'Delete the weigh-in of ' + ${p.date()} + '?'">
+                        <form method="post" th:action="@{/body-weight/delete}" th:data-confirm="'Delete the weigh-in of ' + ${p.date()} + '?'">
                             <input type="hidden" name="date" th:value="${p.date()}">
                             <button class="btn small danger" type="submit">Delete</button>
                         </form>

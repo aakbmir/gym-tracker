@@ -43,7 +43,7 @@ public class DashboardController {
             Double latestWeight,
             Double weightChange) {}
 
-    @GetMapping("/")
+    @GetMapping({"/", "/dashboard"})
     public String dashboard(Model model) {
         LocalDate today = LocalDate.now();
         var dietToday = diet.day(today);

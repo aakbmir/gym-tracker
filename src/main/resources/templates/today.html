@@ -13,9 +13,9 @@
                 <p class="muted" th:unless="${plan.isEmpty()}">Your exercises for the day. Log your sets, or just tick each one when it's done.</p>
             </div>
             <div class="btn-group">
-                <a class="btn ghost" th:href="@{/today(date=${date.minusDays(1)})}">‹</a>
+                <a class="btn ghost" th:href="@{/workout/today(date=${date.minusDays(1)})}">‹</a>
                 <input type="date" th:value="${date}" data-date-nav class="date-input">
-                <a class="btn ghost" th:href="@{/today(date=${date.plusDays(1)})}">›</a>
+                <a class="btn ghost" th:href="@{/workout/today(date=${date.plusDays(1)})}">›</a>
             </div>
         </header>
 
@@ -23,7 +23,7 @@
             <section class="card empty">
                 <h2 th:text="${isToday} ? 'No workout picked yet' : 'No workout planned for this day'">No workout picked yet</h2>
                 <p class="muted">Go to Track Workout, choose a body part and tick the exercises you're going to do.</p>
-                <a class="btn primary" th:href="@{/track}">Choose exercises →</a>
+                <a class="btn primary" th:href="@{/workout/log}">Choose exercises →</a>
             </section>
             <th:block th:if="${isToday}"><section th:replace="~{fragments/layout :: todayPlan}"></section></th:block>
         </th:block>
@@ -37,7 +37,7 @@
                     <p class="all-done" id="tw-all-done" th:classappend="${doneCount == totalCount} ? 'show'">Workout complete — nice work! 💪</p>
                 </div>
                 <div class="btn-group wrap">
-                    <a class="btn ghost" th:href="@{/track(parts=${planPartSlugs})}">Change exercises</a>
+                    <a class="btn ghost" th:href="@{/workout/log(parts=${planPartSlugs})}">Change exercises</a>
                 </div>
             </section>
 
@@ -63,9 +63,9 @@
                             <span class="last muted" th:if="${pe.last == null and pe.onDay == null}"><span class="label">Last</span> First time</span>
                         </div>
                         <div class="plan-actions">
-                            <a class="btn" th:href="@{/track/{p}/{id}(p=${pe.part.slug},id=${pe.exercise.id},date=${date})}"
+                            <a class="btn" th:href="@{/workout/log/{p}/{id}(p=${pe.part.slug},id=${pe.exercise.id},date=${date})}"
                                th:text="${pe.onDay != null} ? 'Edit sets' : 'Log sets'">Log sets</a>
-                            <form th:if="${pe.onDay == null}" method="post" th:action="@{/today/remove}" data-confirm="Remove this exercise from the workout? Logged sets are kept.">
+                            <form th:if="${pe.onDay == null}" method="post" th:action="@{/workout/today/remove}" data-confirm="Remove this exercise from the workout? Logged sets are kept.">
                                 <input type="hidden" name="date" th:value="${date}">
                                 <input type="hidden" name="exerciseId" th:value="${pe.exercise.id}">
                                 <button type="submit" class="icon-btn" title="Remove from workout">✕</button>
@@ -75,7 +75,7 @@
                 </div>
             </section>
 
-            <form method="post" th:action="@{/today/clear}" class="clear-form"
+            <form method="post" th:action="@{/workout/today/clear}" class="clear-form"
                   data-confirm="Clear this workout? Logged sets are kept.">
                 <input type="hidden" name="date" th:value="${date}">
                 <button type="submit" class="link link-button muted small">Clear this workout</button>

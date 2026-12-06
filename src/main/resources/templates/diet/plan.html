@@ -12,7 +12,7 @@
                 <h1>Diet Plan</h1>
                 <p class="muted">Every food of every meal. Edit or delete a food on its row; “+ Add food” adds one to that meal.</p>
             </div>
-            <a class="btn primary" th:href="@{/diet}">Tick today's meals</a>
+            <a class="btn primary" th:href="@{/diet/today}">Tick today's meals</a>
         </header>
 
         <section class="card">
@@ -36,7 +36,7 @@
                     </tr>
                     <tr th:id="'meal-edit-' + ${ms.index}" class="edit-row hidden">
                         <td colspan="7">
-                            <form method="post" th:action="@{/diet/plan/meal}" class="form-row">
+                            <form method="post" th:action="@{/diet/plan/edit-meal}" class="form-row">
                                 <input type="hidden" name="oldMeal" th:value="${m.key}">
                                 <label class="grow">Meal<input name="meal" required th:value="${m.key}"></label>
                                 <label>Time<input name="mealTime" th:value="${time}" placeholder="e.g. 1:00 – 2:00 pm"></label>
@@ -47,7 +47,7 @@
                     </tr>
                     <tr th:id="'meal-add-' + ${ms.index}" class="edit-row hidden">
                         <td colspan="7">
-                            <form method="post" th:action="@{/diet/plan}" class="form-row" data-estimate-form>
+                            <form method="post" th:action="@{/diet/plan/add-food}" class="form-row" data-estimate-form>
                                 <input type="hidden" name="meal" th:value="${m.key}">
                                 <input type="hidden" name="mealTime" th:value="${time}">
                                 <th:block th:replace="~{:: food-fields(food='', quantity='', item=null)}"></th:block>
@@ -74,7 +74,7 @@
                         </tr>
                         <tr th:id="'item-' + ${i.id}" class="edit-row editing hidden">
                             <td colspan="7">
-                                <form method="post" th:action="@{/diet/plan/{id}(id=${i.id})}" class="form-row" data-estimate-form>
+                                <form method="post" th:action="@{/diet/plan/{id}/edit(id=${i.id})}" class="form-row" data-estimate-form>
                                     <input type="hidden" name="meal" th:value="${i.meal}">
                                     <input type="hidden" name="mealTime" th:value="${i.mealTime}">
                                     <th:block th:replace="~{:: food-fields(food=${i.food}, quantity=${i.quantity}, item=${i})}"></th:block>
@@ -107,7 +107,7 @@
 
             <div class="add-meal">
                 <button class="btn" type="button" data-toggle="meal-new">+ Add a meal</button>
-                <form id="meal-new" method="post" th:action="@{/diet/plan}" class="form-row hidden" data-estimate-form>
+                <form id="meal-new" method="post" th:action="@{/diet/plan/add-food}" class="form-row hidden" data-estimate-form>
                     <label>Meal<input name="meal" required placeholder="e.g. Evening snack"></label>
                     <label>Time<input name="mealTime" placeholder="e.g. 9:30 – 10:00 pm"></label>
                     <th:block th:replace="~{:: food-fields(food='', quantity='', item=null)}"></th:block>

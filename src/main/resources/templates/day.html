@@ -7,12 +7,12 @@
     <main class="main">
         <header class="page-head">
             <div>
-                <p class="eyebrow"><a th:href="@{/calendar(month=${date.toString().substring(0,7)})}">Calendar</a> › Day</p>
+                <p class="eyebrow"><a th:href="@{/workout/calendar(month=${date.toString().substring(0,7)})}">Calendar</a> › Day</p>
                 <h1 th:text="${@fmt.date(date)}">Fri, 4 Dec 2026</h1>
             </div>
             <div class="btn-group">
-                <a class="btn ghost" th:href="@{/day/{d}(d=${date.minusDays(1)})}">‹ Prev day</a>
-                <a class="btn ghost" th:href="@{/day/{d}(d=${date.plusDays(1)})}">Next day ›</a>
+                <a class="btn ghost" th:href="@{/workout/calendar/{d}(d=${date.minusDays(1)})}">‹ Prev day</a>
+                <a class="btn ghost" th:href="@{/workout/calendar/{d}(d=${date.plusDays(1)})}">Next day ›</a>
             </div>
         </header>
         <div class="two-col">
@@ -26,13 +26,13 @@
                         <div><span class="set-chip" th:each="s : ${x.value.sets()}" th:text="${@fmt.num(s.weight())} + ' × ' + ${s.reps()}"></span></div>
                     </div>
                 </div>
-                <a class="btn ghost small" th:href="${date == today} ? @{/today} : @{/today(date=${date})}"
+                <a class="btn ghost small" th:href="${date == today} ? @{/workout/today} : @{/workout/today(date=${date})}"
                    th:text="${workout.isEmpty()} ? 'Plan a workout →' : 'Open workout →'">Open workout →</a>
             </section>
             <section class="card">
                 <div class="card-head">
                     <h2>Diet</h2>
-                    <a class="link" th:href="@{/diet(date=${date})}">Edit ticks →</a>
+                    <a class="link" th:href="@{/diet/today(date=${date})}">Edit ticks →</a>
                 </div>
                 <div class="kcal-big"><b th:text="${dietDay.consumedCalories()}">0</b>
                     <span th:text="'/ ' + ${dietDay.plannedCalories()} + ' kcal'"></span></div>

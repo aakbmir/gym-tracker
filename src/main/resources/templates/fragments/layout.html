@@ -25,37 +25,37 @@
         <span>Gym Tracker</span>
     </a>
     <nav>
-        <a th:href="@{/}" class="nav-link" th:classappend="${cp == '/'} ? 'active'">
+        <a th:href="@{/dashboard}" class="nav-link" th:classappend="${cp == '/' or cp == '/dashboard'} ? 'active'">
             <svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Dashboard</a>
 
         <details class="nav-group" data-group="workout">
             <summary class="nav-link"
-                     th:classappend="${#strings.startsWith(cp, '/workouts') or #strings.startsWith(cp, '/track') or #strings.startsWith(cp, '/calendar') or #strings.startsWith(cp, '/day')} ? 'active'">
+                     th:classappend="${#strings.startsWith(cp, '/workout')} ? 'active'">
                 <svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Workout
                 <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="sub-nav">
-                <a th:href="@{/workouts}" class="sub-link" th:classappend="${#strings.startsWith(cp, '/workouts')} ? 'active'">
+                <a th:href="@{/workout/exercises}" class="sub-link" th:classappend="${#strings.startsWith(cp, '/workout/exercises')} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add Workouts</span></a>
-                <a th:href="@{/calendar}" class="sub-link"
-                   th:classappend="${#strings.startsWith(cp, '/calendar') or #strings.startsWith(cp, '/day')} ? 'active'">
+                <a th:href="@{/workout/calendar}" class="sub-link"
+                   th:classappend="${#strings.startsWith(cp, '/workout/calendar')} ? 'active'">
                     <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>View Workouts</span></a>
             </div>
         </details>
 
         <details class="nav-group" data-group="diet">
-            <summary class="nav-link" th:classappend="${cp == '/weight' or #strings.startsWith(cp, '/diet')} ? 'active'">
+            <summary class="nav-link" th:classappend="${cp == '/body-weight' or #strings.startsWith(cp, '/diet')} ? 'active'">
                 <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Diet &amp; Weight
                 <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>
             <div class="sub-nav">
-                <a th:href="@{/diet}" class="sub-link" th:classappend="${cp == '/diet'} ? 'active'">
+                <a th:href="@{/diet/today}" class="sub-link" th:classappend="${cp == '/diet/today'} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg><span>Diet Today</span></a>
                 <a th:href="@{/diet/plan}" class="sub-link" th:classappend="${cp == '/diet/plan'} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8zM9 4v4H5M9 13h6M9 17h6"/></svg><span>Diet Plan</span></a>
-                <a th:href="@{/diet/foods}" class="sub-link" th:classappend="${#strings.startsWith(cp, '/diet/foods')} ? 'active'">
+                <a th:href="@{/diet/food-list}" class="sub-link" th:classappend="${cp == '/diet/food-list'} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Food List</span></a>
                 <a th:href="@{/diet/history}" class="sub-link" th:classappend="${cp == '/diet/history'} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Diet History</span></a>
-                <a th:href="@{/weight}" class="sub-link" th:classappend="${cp == '/weight'} ? 'active'">
+                <a th:href="@{/body-weight}" class="sub-link" th:classappend="${cp == '/body-weight'} ? 'active'">
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/></svg><span>Body Weight</span></a>
             </div>
         </details>
@@ -106,7 +106,7 @@
             <p class="plan-pick" th:text="${todayPlan.pick()}"></p>
             <div class="btn-group wrap" th:unless="${todayPlan.isRest()}">
                 <a th:each="p : ${todayPlan.parts()}" class="btn part-btn" th:style="'--c:' + ${p.color}"
-                   th:href="@{/track(parts=${p.slug})}"><span class="dot"></span><span th:text="'Track ' + ${p.displayName}"></span></a>
+                   th:href="@{/workout/log(parts=${p.slug})}"><span class="dot"></span><span th:text="'Track ' + ${p.displayName}"></span></a>
             </div>
             <div class="week-strip">
                 <div th:each="d : ${week}" class="week-day" th:classappend="${(d == todayPlan ? 'current ' : '') + (d.isRest() ? 'rest' : '')}">

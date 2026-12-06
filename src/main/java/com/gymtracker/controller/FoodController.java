@@ -13,7 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** The food_master list: search it, add foods, and the foods that were not found (excluded_foods). */
 @Controller
-@RequestMapping("/diet/foods")
+@RequestMapping("/diet/food-list")
 public class FoodController {
 
     private final FoodMasterService foodMaster;
@@ -47,7 +47,7 @@ public class FoodController {
         return "diet/foods";
     }
 
-    @PostMapping
+    @PostMapping("/add")
     public String addFood(
             @RequestParam String names,
             @RequestParam(required = false) String category,
@@ -68,14 +68,14 @@ public class FoodController {
             redirect.addFlashAttribute("flash", error.getMessage());
             if (missingId != null) redirect.addAttribute("add", missingId);
         }
-        return "redirect:/diet/foods";
+        return "redirect:/diet/food-list";
     }
 
-    @PostMapping("/missing/{id}/delete")
+    @PostMapping("/not-found/{id}/delete")
     public String deleteMissing(@PathVariable int id, RedirectAttributes redirect) {
         foodMaster.deleteMissing(id);
         redirect.addFlashAttribute("flash", "Removed it from the not-found list.");
-        return "redirect:/diet/foods";
+        return "redirect:/diet/food-list";
     }
 
     private static Map<String, Object> json(NutritionService.Food food) {

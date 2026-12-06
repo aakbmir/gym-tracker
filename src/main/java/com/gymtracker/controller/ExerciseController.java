@@ -12,7 +12,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** "Add Workouts": CRUD on the exercise library of each body part. */
 @Controller
-@RequestMapping("/workouts")
+@RequestMapping("/workout/exercises")
 public class ExerciseController {
 
     private final WorkoutService service;
@@ -39,15 +39,15 @@ public class ExerciseController {
         return "workouts/part";
     }
 
-    @PostMapping("/{part}")
+    @PostMapping("/{part}/add")
     public String add(@PathVariable String part, @ModelAttribute ExerciseForm form, RedirectAttributes redirect) {
         BodyPart bodyPart = BodyPart.fromSlug(part);
         var exercise = service.addExercise(bodyPart, form);
         redirect.addFlashAttribute("flash", "Added \"" + exercise.name() + "\" to " + bodyPart.getDisplayName() + ".");
-        return "redirect:/workouts/" + bodyPart.getSlug();
+        return "redirect:/workout/exercises/" + bodyPart.getSlug();
     }
 
-    @PostMapping("/{part}/{id}")
+    @PostMapping("/{part}/{id}/edit")
     public String update(
             @PathVariable String part,
             @PathVariable int id,
@@ -56,7 +56,7 @@ public class ExerciseController {
         BodyPart bodyPart = BodyPart.fromSlug(part);
         service.updateExercise(bodyPart, id, form);
         redirect.addFlashAttribute("flash", "Saved changes to \"" + form.name() + "\".");
-        return "redirect:/workouts/" + bodyPart.getSlug();
+        return "redirect:/workout/exercises/" + bodyPart.getSlug();
     }
 
     @PostMapping("/{part}/{id}/delete")
@@ -65,6 +65,6 @@ public class ExerciseController {
         String name = service.exercise(bodyPart, id).name();
         service.deleteExercise(bodyPart, id);
         redirect.addFlashAttribute("flash", "Deleted \"" + name + "\".");
-        return "redirect:/workouts/" + bodyPart.getSlug();
+        return "redirect:/workout/exercises/" + bodyPart.getSlug();
     }
 }

@@ -76,7 +76,7 @@
       label.classList.toggle('taken', box.checked);
       var body = new URLSearchParams({ date: summary.dataset.date, itemId: box.value, taken: box.checked });
       if (box.dataset.component !== undefined) body.append('component', box.dataset.component);
-      fetch('/diet/toggle', { method: 'POST', body: withCsrf(body) })
+      fetch('/diet/today/tick', { method: 'POST', body: withCsrf(body) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
           document.getElementById('kcal').textContent = d.consumedCalories;
@@ -161,7 +161,7 @@
       };
       apply(box.checked);
       var body = new URLSearchParams({ date: tw.dataset.date, exerciseId: box.value, completed: box.checked });
-      fetch('/today/toggle', { method: 'POST', body: withCsrf(body) })
+      fetch('/workout/today/tick', { method: 'POST', body: withCsrf(body) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
           document.getElementById('tw-done').textContent = d.done;
@@ -207,7 +207,7 @@
       timer = setTimeout(function () {
         var mine = ++seq;
         var params = new URLSearchParams({ food: food.value, quantity: qty.value });
-        fetch('/diet/estimate?' + params).then(function (r) { return r.json(); })
+        fetch('/diet/calories?' + params).then(function (r) { return r.json(); })
           .then(function (d) { if (mine === seq) render(d); }).catch(function () {});
       }, 250);
     };
@@ -271,7 +271,7 @@
       if (q.length < 2) { close(); return; }
       timer = setTimeout(function () {
         var mine = ++seq;
-        fetch('/diet/foods/search?' + new URLSearchParams({ q: q })).then(function (r) { return r.json(); })
+        fetch('/diet/food-list/search?' + new URLSearchParams({ q: q })).then(function (r) { return r.json(); })
           .then(function (d) { if (mine === seq && document.activeElement === input) show(d, q); }).catch(function () {});
       }, 150);
     });

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/weight")
+@RequestMapping("/body-weight")
 public class WeightController {
 
     private final WeightService weights;
@@ -43,7 +43,7 @@ public class WeightController {
         return "weight";
     }
 
-    @PostMapping
+    @PostMapping("/add")
     public String log(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam double weight,
@@ -54,7 +54,7 @@ public class WeightController {
                 "flash",
                 "Logged " + weight + " kg for " + date + "."
                         + (replaced ? " It replaced the earlier weigh-in of that week." : ""));
-        return "redirect:/weight";
+        return "redirect:/body-weight";
     }
 
     @PostMapping("/delete")
@@ -62,7 +62,7 @@ public class WeightController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
         weights.delete(date);
         redirect.addFlashAttribute("flash", "Deleted the weigh-in of " + date + ".");
-        return "redirect:/weight";
+        return "redirect:/body-weight";
     }
 
     /** Plain maps so the chart script gets ISO date strings. */

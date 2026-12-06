@@ -18,7 +18,7 @@
             <h2>1 · Body parts</h2>
             <div class="picker">
                 <a th:each="p : ${bodyParts}" class="pick" th:classappend="${selectedParts.contains(p)} ? 'selected'"
-                   th:href="${toggleLinks.get(p).isEmpty()} ? @{/track} : @{/track(parts=${toggleLinks.get(p)})}"
+                   th:href="${toggleLinks.get(p).isEmpty()} ? @{/workout/log} : @{/workout/log(parts=${toggleLinks.get(p)})}"
                    th:style="'--c:' + ${p.color}" th:attr="aria-pressed=${selectedParts.contains(p)}">
                     <span class="part-badge" th:text="${p.initials}">C</span>
                     <span th:text="${p.displayName}">Chest</span>
@@ -26,7 +26,7 @@
             </div>
         </section>
 
-        <a th:if="${planTotal > 0}" th:href="@{/today}" class="card continue-card">
+        <a th:if="${planTotal > 0}" th:href="@{/workout/today}" class="card continue-card">
             <div>
                 <p class="eyebrow">Today's workout in progress</p>
                 <b th:text="${planDone} + ' of ' + ${planTotal} + ' exercises done'">2 of 6 exercises done</b>
@@ -35,7 +35,7 @@
             <span class="btn primary">Continue →</span>
         </a>
 
-        <form th:unless="${selectedParts.isEmpty()}" method="post" th:action="@{/today}" id="choose-form">
+        <form th:unless="${selectedParts.isEmpty()}" method="post" th:action="@{/workout/today/choose}" id="choose-form">
             <input type="hidden" name="date" th:value="${today}">
             <input type="hidden" name="parts" th:each="p : ${selectedParts}" th:value="${p.slug}">
             <section class="card" th:each="e : ${exercisesByPart}" th:style="'--c:' + ${e.key.color}">
@@ -44,7 +44,7 @@
                         <span th:text="'2 · Pick your ' + ${e.key.displayName} + ' exercises'">Pick your chest exercises</span></h2>
                     <div class="btn-group">
                         <button type="button" class="link link-button" th:attr="data-select-all=${e.key.slug}">Select all</button>
-                        <a class="link" th:href="@{/workouts/{s}(s=${e.key.slug})}">Manage list →</a>
+                        <a class="link" th:href="@{/workout/exercises/{s}(s=${e.key.slug})}">Manage list →</a>
                     </div>
                 </div>
                 <p class="muted" th:if="${e.value.isEmpty()}">No exercises yet — add some under Add Workouts.</p>
@@ -64,7 +64,7 @@
                             <span th:text="${@fmt.shortDate(last.date())} + ' · ' + ${last.sets().size()} + ' sets · top ' + ${@fmt.num(last.topWeight())} + ' kg × ' + ${last.repsAtTopWeight()}"></span>
                         </div>
                         <div class="last muted" th:if="${last == null}"><span class="label">Last</span> Not done yet</div>
-                        <a class="small link history-link" th:href="@{/track/{p}/{id}(p=${e.key.slug},id=${ex.id})}">History &amp; log →</a>
+                        <a class="small link history-link" th:href="@{/workout/log/{p}/{id}(p=${e.key.slug},id=${ex.id})}">History &amp; log →</a>
                     </label>
                 </div>
             </section>

@@ -13,7 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** "Track Workout": pick the body parts to train, choose exercises, then log sets per exercise. */
 @Controller
-@RequestMapping("/track")
+@RequestMapping("/workout/log")
 public class TrackController {
 
     private final WorkoutService service;
@@ -119,7 +119,7 @@ public class TrackController {
         return "track/detail";
     }
 
-    @PostMapping("/{part}/{id}")
+    @PostMapping("/{part}/{id}/save")
     public String log(
             @PathVariable String part,
             @PathVariable int id,
@@ -147,7 +147,7 @@ public class TrackController {
                         : "Saved " + saved + " set" + (saved == 1 ? "" : "s") + " of " + exerciseName
                                 + " — marked done.");
         // Back to that day's workout, ready for the next exercise.
-        return date.equals(LocalDate.now()) ? "redirect:/today" : "redirect:/today?date=" + date;
+        return date.equals(LocalDate.now()) ? "redirect:/workout/today" : "redirect:/workout/today?date=" + date;
     }
 
     @PostMapping("/{part}/{id}/delete-session")
@@ -159,7 +159,7 @@ public class TrackController {
         BodyPart bodyPart = BodyPart.fromSlug(part);
         service.deleteSession(bodyPart, id, date);
         redirect.addFlashAttribute("flash", "Deleted the session of " + date + ".");
-        return "redirect:/track/" + bodyPart.getSlug() + "/" + id;
+        return "redirect:/workout/log/" + bodyPart.getSlug() + "/" + id;
     }
 
     private static String get(List<String> list, int index) {

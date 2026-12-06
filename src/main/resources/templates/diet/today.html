@@ -13,9 +13,9 @@
                 <p class="muted">Tick each food as you eat it — ✎ changes the amount for today, “+ Add food to this meal” adds anything else. Totals update instantly. Swim day? Add ~200 kcal of carbs to a meal (e.g. +55 g dry rice).</p>
             </div>
             <div class="btn-group">
-                <a class="btn ghost" th:href="@{/diet(date=${date.minusDays(1)})}">‹</a>
+                <a class="btn ghost" th:href="@{/diet/today(date=${date.minusDays(1)})}">‹</a>
                 <input type="date" th:value="${date}" data-date-nav class="date-input">
-                <a class="btn ghost" th:href="@{/diet(date=${date.plusDays(1)})}">›</a>
+                <a class="btn ghost" th:href="@{/diet/today(date=${date.plusDays(1)})}">›</a>
             </div>
         </header>
 
@@ -68,7 +68,7 @@
                                     title="Change the amount for today">✎</button>
                         </div>
                         <form th:id="'amt-' + ${f.itemId} + '-' + ${f.index}" class="amount-form hidden" method="post"
-                              th:action="@{/diet/food}" data-estimate-form>
+                              th:action="@{/diet/today/change-amount}" data-estimate-form>
                             <input type="hidden" name="date" th:value="${date}">
                             <input type="hidden" name="itemId" th:value="${f.itemId}">
                             <input type="hidden" name="component" th:value="${f.index}">
@@ -93,7 +93,7 @@
                             <small class="macros" th:text="'P ' + ${@fmt.num(e.protein())} + ' · C ' + ${@fmt.num(e.carbs())} + ' · F ' + ${@fmt.num(e.fat())} + ' g'"></small></span>
                         <span class="food-kcal" th:text="${e.calories()} + ' kcal'"></span>
                     </div>
-                    <form method="post" th:action="@{/diet/extra/delete}">
+                    <form method="post" th:action="@{/diet/today/remove-food}">
                         <input type="hidden" name="date" th:value="${date}">
                         <input type="hidden" name="id" th:value="${e.id()}">
                         <button class="icon-btn" title="Remove">×</button>
@@ -101,7 +101,7 @@
                 </div>
 
                 <button type="button" class="add-food-btn" th:attr="data-toggle='add-' + ${ms.index}">+ Add food to this meal</button>
-                <form th:id="'add-' + ${ms.index}" method="post" th:action="@{/diet/extra}" class="form-row add-food-form hidden" data-estimate-form>
+                <form th:id="'add-' + ${ms.index}" method="post" th:action="@{/diet/today/add-food}" class="form-row add-food-form hidden" data-estimate-form>
                     <input type="hidden" name="date" th:value="${date}">
                     <input type="hidden" name="meal" th:value="${m.key}">
                     <label class="grow">Food<input name="food" required placeholder="e.g. Greek yogurt"></label>
@@ -127,7 +127,7 @@
                 <li th:each="e : ${others}">
                     <span><span class="muted small" th:text="${e.meal()}"></span> <b th:text="${e.food()}"></b> <span class="muted small" th:text="${e.quantity()}"></span></span>
                     <span class="actions"><span th:text="${e.calories()} + ' kcal'"></span>
-                        <form method="post" th:action="@{/diet/extra/delete}">
+                        <form method="post" th:action="@{/diet/today/remove-food}">
                             <input type="hidden" name="date" th:value="${date}">
                             <input type="hidden" name="id" th:value="${e.id()}">
                             <button class="icon-btn" title="Remove">×</button>

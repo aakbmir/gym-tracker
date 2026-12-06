@@ -8,8 +8,8 @@
         <div th:replace="~{fragments/layout :: flash}"></div>
         <header class="page-head">
             <div>
-                <p class="eyebrow"><a th:href="@{/track(parts=${part.slug})}" th:text="'Track › ' + ${part.displayName}"></a>
-                    <a th:if="${inPlan}" class="back-today" th:href="@{/today(date=${date})}">← Back to today's workout</a></p>
+                <p class="eyebrow"><a th:href="@{/workout/log(parts=${part.slug})}" th:text="'Track › ' + ${part.displayName}"></a>
+                    <a th:if="${inPlan}" class="back-today" th:href="@{/workout/today(date=${date})}">← Back to today's workout</a></p>
                 <h1 th:text="${exercise.name}">Bench press</h1>
                 <p class="muted">
                     <span class="chip" th:text="${part.displayName}"></span>
@@ -66,7 +66,7 @@
                     <h2 th:text="${date == today} ? 'Log today' : 'Log for ' + ${@fmt.date(date)}">Log today</h2>
                     <span class="badge done" th:if="${onDay != null}">Saved</span>
                 </div>
-                <form method="post" th:action="@{/track/{p}/{id}(p=${part.slug},id=${exercise.id})}" id="log-form">
+                <form method="post" th:action="@{/workout/log/{p}/{id}/save(p=${part.slug},id=${exercise.id})}" id="log-form">
                     <label class="inline">Date
                         <input type="date" name="date" th:value="${date}" data-date-nav th:max="${today}"></label>
                     <p class="hint" th:if="${prefilledFromPrevious}">Pre-filled with last session's numbers — adjust and save.</p>
@@ -102,8 +102,8 @@
                     <td data-label="Top set" th:text="${@fmt.num(s.topWeight())} + ' kg × ' + ${s.repsAtTopWeight()}"></td>
                     <td data-label="Volume" th:text="${@fmt.num(s.totalVolume())} + ' kg'"></td>
                     <td class="right actions">
-                        <a class="btn small ghost" th:href="@{/track/{p}/{id}(p=${part.slug},id=${exercise.id},date=${s.date()})}">Edit</a>
-                        <form method="post" th:action="@{/track/{p}/{id}/delete-session(p=${part.slug},id=${exercise.id},date=${s.date()})}"
+                        <a class="btn small ghost" th:href="@{/workout/log/{p}/{id}(p=${part.slug},id=${exercise.id},date=${s.date()})}">Edit</a>
+                        <form method="post" th:action="@{/workout/log/{p}/{id}/delete-session(p=${part.slug},id=${exercise.id},date=${s.date()})}"
                               th:data-confirm="'Delete the session of ' + ${s.date()} + '?'">
                             <button class="btn small danger" type="submit">Delete</button>
                         </form>

@@ -20,7 +20,7 @@
         <section class="card empty" th:if="${days.isEmpty()}">
             <h2>Nothing logged in this period</h2>
             <p class="muted">Tick what you eat on Diet Today and each day's total shows up here.</p>
-            <a class="btn primary" th:href="@{/diet}">Go to Diet Today →</a>
+            <a class="btn primary" th:href="@{/diet/today}">Go to Diet Today →</a>
         </section>
 
         <th:block th:unless="${days.isEmpty()}">
@@ -97,7 +97,7 @@
                     <thead><tr><th>Date</th><th class="num">Calories</th><th class="num">Protein <span class="unit">(g)</span></th><th class="num">Carbs <span class="unit">(g)</span></th><th class="num">Fat <span class="unit">(g)</span></th></tr></thead>
                     <tbody>
                     <tr th:each="d : ${days}" th:with="pct=${d.percentOf(planned)}">
-                        <td><a th:href="@{/diet(date=${d.date()})}" ><span class="wd" th:text="${#temporals.format(d.date(), 'EEE')} + ' '">Mon </span><span th:text="${#temporals.format(d.date(), 'd MMM')}">1 Dec</span></a></td>
+                        <td><a th:href="@{/diet/today(date=${d.date()})}" ><span class="wd" th:text="${#temporals.format(d.date(), 'EEE')} + ' '">Mon </span><span th:text="${#temporals.format(d.date(), 'd MMM')}">1 Dec</span></a></td>
                         <td class="num"><b th:text="${#numbers.formatInteger(d.calories(), 1, 'COMMA')}">2,500</b>
                             <span class="pct" th:classappend="${pct &gt;= 90 and pct &lt;= 110 ? 'on' : (pct &gt; 110 ? 'over' : 'under')}"
                                   th:text="${pct} + '%'">94%</span></td>

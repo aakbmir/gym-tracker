@@ -31,7 +31,7 @@
                         <td data-label="Last seen" th:text="${#temporals.format(m.lastSeen, 'd MMM yyyy')}"></td>
                         <td class="right actions">
                             <button class="btn small primary" type="button" th:data-toggle="'add-' + ${m.id}">Add to list</button>
-                            <form method="post" th:action="@{/diet/foods/missing/{id}/delete(id=${m.id})}"
+                            <form method="post" th:action="@{/diet/food-list/not-found/{id}/delete(id=${m.id})}"
                                   th:data-confirm="'Remove ' + ${m.name} + ' from this list?'">
                                 <button class="btn small danger" type="submit">Delete</button>
                             </form>
@@ -39,7 +39,7 @@
                     </tr>
                     <tr th:id="'add-' + ${m.id}" class="edit-row" th:classappend="${addId == m.id} ? '' : 'hidden'">
                         <td colspan="5">
-                            <form method="post" th:action="@{/diet/foods}" class="form-row">
+                            <form method="post" th:action="@{/diet/food-list/add}" class="form-row">
                                 <input type="hidden" name="missingId" th:value="${m.id}">
                                 <th:block th:replace="~{:: food-fields(${m.name})}"></th:block>
                             </form>
@@ -52,7 +52,7 @@
 
         <section class="card">
             <h2>Search the list</h2>
-            <form method="get" th:action="@{/diet/foods}" class="form-row">
+            <form method="get" th:action="@{/diet/food-list}" class="form-row">
                 <label class="grow">Food<input name="q" th:value="${q}" placeholder="e.g. lamb chops, big mac, karak" data-food-search autocomplete="off"></label>
                 <button class="btn" type="submit">Search</button>
             </form>
@@ -78,7 +78,7 @@
 
         <section class="card">
             <h2>Add a food</h2>
-            <form method="post" th:action="@{/diet/foods}" class="form-row">
+            <form method="post" th:action="@{/diet/food-list/add}" class="form-row">
                 <th:block th:replace="~{:: food-fields('')}"></th:block>
             </form>
         </section>

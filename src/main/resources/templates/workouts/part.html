@@ -8,18 +8,18 @@
         <div th:replace="~{fragments/layout :: flash}"></div>
         <header class="page-head">
             <div>
-                <p class="eyebrow"><a th:href="@{/workouts}">Add Workouts</a> › <span th:text="${part.displayName}"></span></p>
+                <p class="eyebrow"><a th:href="@{/workout/exercises}">Add Workouts</a> › <span th:text="${part.displayName}"></span></p>
                 <h1 class="with-badge"><span class="part-badge" th:text="${part.initials}">C</span>
                     <span th:text="${part.displayName}">Chest</span></h1>
                 <p class="muted" th:text="${exercises.size()} + ' exercises'"></p>
             </div>
-            <a class="btn primary" th:href="@{/track(parts=${part.slug})}"
+            <a class="btn primary" th:href="@{/workout/log(parts=${part.slug})}"
                th:text="'Track ' + ${part.displayName}">Track</a>
         </header>
 
         <section class="card">
             <h2>Add a new exercise</h2>
-            <form method="post" th:action="@{/workouts/{s}(s=${part.slug})}" class="form-row">
+            <form method="post" th:action="@{/workout/exercises/{s}/add(s=${part.slug})}" class="form-row">
                 <label class="grow">Exercise name<input name="name" required placeholder="e.g. Incline Cable Fly"></label>
                 <label>Equipment<input name="equipment" list="equipment-list" placeholder="Dumbbell"></label>
                 <label class="narrow">Sets<input name="targetSets" type="number" min="1" max="20" value="3"></label>
@@ -48,9 +48,9 @@
                             <span th:if="${s == null}" class="muted">—</span>
                         </td>
                         <td class="right actions">
-                            <a class="btn small" th:href="@{/track/{p}/{id}(p=${part.slug},id=${ex.id})}">Track</a>
+                            <a class="btn small" th:href="@{/workout/log/{p}/{id}(p=${part.slug},id=${ex.id})}">Track</a>
                             <button class="btn small ghost" type="button" th:data-toggle="'edit-' + ${ex.id}">Edit</button>
-                            <form method="post" th:action="@{/workouts/{p}/{id}/delete(p=${part.slug},id=${ex.id})}"
+                            <form method="post" th:action="@{/workout/exercises/{p}/{id}/delete(p=${part.slug},id=${ex.id})}"
                                   th:data-confirm="'Delete ' + ${ex.name} + '? Its logged history will be deleted too.'">
                                 <button class="btn small danger" type="submit">Delete</button>
                             </form>
@@ -58,7 +58,7 @@
                     </tr>
                     <tr th:id="'edit-' + ${ex.id}" class="edit-row hidden">
                         <td colspan="5">
-                            <form method="post" th:action="@{/workouts/{p}/{id}(p=${part.slug},id=${ex.id})}" class="form-row">
+                            <form method="post" th:action="@{/workout/exercises/{p}/{id}/edit(p=${part.slug},id=${ex.id})}" class="form-row">
                                 <label class="grow">Exercise name<input name="name" required th:value="${ex.name}"></label>
                                 <label>Equipment<input name="equipment" list="equipment-list" th:value="${ex.equipment}"></label>
                                 <label class="narrow">Sets<input name="targetSets" type="number" min="1" max="20" th:value="${ex.targetSets}"></label>

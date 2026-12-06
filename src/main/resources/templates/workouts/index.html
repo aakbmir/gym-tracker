@@ -14,7 +14,7 @@
             </div>
         </header>
         <div class="part-grid">
-            <a th:each="e : ${counts}" class="part-card" th:href="@{/workouts/{s}(s=${e.key.slug})}"
+            <a th:each="e : ${counts}" class="part-card" th:href="@{/workout/exercises/{s}(s=${e.key.slug})}"
                th:style="'--c:' + ${e.key.color}">
                 <span class="part-badge" th:text="${e.key.initials}">C</span>
                 <h3 th:text="${e.key.displayName}">Chest</h3>

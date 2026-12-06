@@ -31,7 +31,7 @@ public class CalendarController {
         this.diet = diet;
     }
 
-    @GetMapping("/calendar")
+    @GetMapping("/workout/calendar")
     public String calendar(@RequestParam(required = false) String month, Model model) {
         YearMonth yearMonth = month == null || month.isBlank() ? YearMonth.now() : YearMonth.parse(month);
         LocalDate start = yearMonth.atDay(1).with(DayOfWeek.MONDAY);
@@ -67,7 +67,7 @@ public class CalendarController {
         return "calendar";
     }
 
-    @GetMapping("/day/{date}")
+    @GetMapping("/workout/calendar/{date}")
     public String day(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Model model) {
         model.addAttribute("date", date);
         model.addAttribute("workout", workouts.day(date));

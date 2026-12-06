@@ -32,7 +32,7 @@ public class DietController {
     }
 
     /** Live calorie preview for the forms (food + quantity → kcal and macros). */
-    @GetMapping("/estimate")
+    @GetMapping("/calories")
     @ResponseBody
     public Map<String, Object> estimate(
             @RequestParam(required = false) String food, @RequestParam(required = false) String quantity) {
@@ -85,7 +85,7 @@ public class DietController {
         return form.withNutrition(estimate.calories(), estimate.protein(), estimate.carbs(), estimate.fat());
     }
 
-    @GetMapping
+    @GetMapping("/today")
     public String day(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             Model model) {
@@ -98,7 +98,7 @@ public class DietController {
     }
 
     /** Called by the tick boxes (fetch). Returns the new daily totals. */
-    @PostMapping("/toggle")
+    @PostMapping("/today/tick")
     @ResponseBody
     public Map<String, Object> toggle(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -122,7 +122,7 @@ public class DietController {
     }
 
     /** Diet Today: eat a different amount of a plan food than planned (the plan itself stays as it is). */
-    @PostMapping("/food")
+    @PostMapping("/today/change-amount")
     public String changeFood(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam int itemId,
@@ -139,10 +139,10 @@ public class DietController {
         } catch (IllegalArgumentException error) {
             redirect.addFlashAttribute("flash", error.getMessage());
         }
-        return "redirect:/diet?date=" + date;
+        return "redirect:/diet/today?date=" + date;
     }
 
-    @PostMapping("/extra")
+    @PostMapping("/today/add-food")
     public String addExtra(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) String meal,
@@ -156,20 +156,20 @@ public class DietController {
             RedirectAttributes redirect) {
         DietItemForm form = calculated(
                 new DietItemForm(meal, food, quantity, calories, protein, carbs, fat, manual, null), redirect);
-        if (form == null) return "redirect:/diet?date=" + date;
+        if (form == null) return "redirect:/diet/today?date=" + date;
         String label =
                 quantity == null || quantity.isBlank() ? food.trim() : food.trim() + " (" + quantity.trim() + ")";
         int kcal = form.calories() == null ? 0 : form.calories();
         service.addExtra(date, meal, food, quantity, kcal, nz(form.protein()), nz(form.carbs()), nz(form.fat()));
         redirect.addFlashAttribute("flash", "Added " + label + " — " + kcal + " kcal.");
-        return "redirect:/diet?date=" + date;
+        return "redirect:/diet/today?date=" + date;
     }
 
-    @PostMapping("/extra/delete")
+    @PostMapping("/today/remove-food")
     public String deleteExtra(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, @RequestParam int id) {
         service.removeLogEntry(date, id);
-        return "redirect:/diet?date=" + date;
+        return "redirect:/diet/today?date=" + date;
     }
 
     @GetMapping("/plan")
@@ -180,7 +180,7 @@ public class DietController {
     }
 
     /** Adds food to a meal of the plan; "3 eggs, oats 50 g" becomes one row per food. */
-    @PostMapping("/plan")
+    @PostMapping("/plan/add-food")
     public String addItem(@ModelAttribute DietItemForm form, RedirectAttributes redirect) {
         DietItemForm calculatedForm = calculated(form, redirect);
         if (calculatedForm == null) return "redirect:/diet/plan";
@@ -196,7 +196,7 @@ public class DietController {
     }
 
     /** Renames a meal and/or changes its time. */
-    @PostMapping("/plan/meal")
+    @PostMapping("/plan/edit-meal")
     public String renameMeal(
             @RequestParam String oldMeal,
             @RequestParam String meal,
@@ -207,7 +207,7 @@ public class DietController {
         return "redirect:/diet/plan";
     }
 
-    @PostMapping("/plan/{id}")
+    @PostMapping("/plan/{id}/edit")
     public String updateItem(@PathVariable int id, @ModelAttribute DietItemForm form, RedirectAttributes redirect) {
         DietItem old = service.plan().stream()
                 .filter(item -> item.id() == id)

@@ -11,9 +11,9 @@
                 <h1 th:text="${monthLabel}">December 2026</h1>
             </div>
             <div class="btn-group">
-                <a class="btn ghost" th:href="@{/calendar(month=${prevMonth})}">‹ Prev</a>
-                <a class="btn ghost" th:href="@{/calendar}">Today</a>
-                <a class="btn ghost" th:href="@{/calendar(month=${nextMonth})}">Next ›</a>
+                <a class="btn ghost" th:href="@{/workout/calendar(month=${prevMonth})}">‹ Prev</a>
+                <a class="btn ghost" th:href="@{/workout/calendar}">Today</a>
+                <a class="btn ghost" th:href="@{/workout/calendar(month=${nextMonth})}">Next ›</a>
             </div>
         </header>
         <section class="card calendar-card">
@@ -21,7 +21,7 @@
                 <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
             </div>
             <div class="cal-grid" th:each="week : ${weeks}">
-                <a th:each="c : ${week}" class="cal-cell" th:href="@{/day/{d}(d=${c.date()})}"
+                <a th:each="c : ${week}" class="cal-cell" th:href="@{/workout/calendar/{d}(d=${c.date()})}"
                    th:classappend="${(c.inMonth() ? '' : 'out ') + (c.date() == today ? 'today ' : '') + (c.parts().isEmpty() ? '' : 'trained')}">
                     <span class="cal-day" th:text="${c.date().dayOfMonth}">1</span>
                     <span class="cal-parts">

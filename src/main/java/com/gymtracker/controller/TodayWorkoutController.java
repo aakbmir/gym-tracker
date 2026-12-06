@@ -13,7 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** "Today's Workout": only the exercises picked in Track Workout, each with a done tick. */
 @Controller
-@RequestMapping("/today")
+@RequestMapping("/workout/today")
 public class TodayWorkoutController {
 
     private final WorkoutPlanService plans;
@@ -42,7 +42,7 @@ public class TodayWorkoutController {
     }
 
     /** From Track Workout: save the ticked exercises for the chosen body parts and open the day's workout. */
-    @PostMapping
+    @PostMapping("/choose")
     public String choose(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(name = "parts") List<String> parts,
@@ -60,7 +60,7 @@ public class TodayWorkoutController {
         return redirect(date);
     }
 
-    @PostMapping("/toggle")
+    @PostMapping("/tick")
     @ResponseBody
     public Map<String, Object> toggle(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -85,10 +85,10 @@ public class TodayWorkoutController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
         plans.clear(date);
         redirect.addFlashAttribute("flash", "Cleared the workout. Your logged sets are kept.");
-        return "redirect:/track";
+        return "redirect:/workout/log";
     }
 
     private static String redirect(LocalDate date) {
-        return date.equals(LocalDate.now()) ? "redirect:/today" : "redirect:/today?date=" + date;
+        return date.equals(LocalDate.now()) ? "redirect:/workout/today" : "redirect:/workout/today?date=" + date;
     }
 }
