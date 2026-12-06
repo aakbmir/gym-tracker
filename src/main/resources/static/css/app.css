@@ -532,3 +532,19 @@ code.light { background: #f3f4f6; }
 /* Diet History: six figures, three per row */
 .stats.six { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 760px) { .stats.six { grid-template-columns: repeat(2, 1fr); } }
+
+/* Diet Today: meals open and close; all closed when the page loads */
+.meal-grid { align-items: start; }
+.meal-summary { align-items: center; cursor: pointer; list-style: none; user-select: none; margin-bottom: 0; }
+.meal-summary::-webkit-details-marker { display: none; }
+.meal[open] > .meal-summary { margin-bottom: 14px; }
+.meal-summary-side { display: flex; align-items: center; gap: 10px; }
+.meal-summary .chevron { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; transition: transform .15s; flex-shrink: 0; }
+.meal[open] > .meal-summary .chevron { transform: rotate(90deg); }
+.meal-progress { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; color: var(--muted); white-space: nowrap; }
+.meal-progress.done { background: #dcfce7; color: #15803d; }
+.meal-summary h2 { margin: 0; }
+.meal-summary-side > span, .meal-head-time { white-space: nowrap; }
+.meal-summary h2 { min-width: 0; flex: 1; }
+.meal-head-time { display: inline-block; }
+.meal-summary h2 > span:first-child { white-space: nowrap; }

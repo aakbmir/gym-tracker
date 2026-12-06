@@ -10,7 +10,7 @@
             <div>
                 <p class="eyebrow" th:text="${date == today} ? 'Today' : ${@fmt.ago(date)}">Today</p>
                 <h1 th:text="${@fmt.date(date)}">Diet</h1>
-                <p class="muted">Tick each food as you eat it — ✎ changes the amount for today, “+ Add food to this meal” adds anything else. Totals update instantly. Swim day? Add ~200 kcal of carbs to a meal (e.g. +55 g dry rice).</p>
+                <p class="muted">Tap a meal to open it, then tick each food as you eat it — ✎ changes the amount for today, “+ Add food to this meal” adds anything else. Totals update instantly. Swim day? Add ~200 kcal of carbs to a meal (e.g. +55 g dry rice).</p>
             </div>
             <div class="btn-group">
                 <a class="btn ghost" th:href="@{/diet/today(date=${date.minusDays(1)})}">‹</a>
@@ -44,11 +44,15 @@
         </section>
 
         <div class="meal-grid">
-            <section class="card meal" th:each="m, ms : ${meals}" th:id="'meal-' + ${ms.index}">
-                <div class="card-head">
+            <details class="card meal" th:each="m, ms : ${meals}" th:id="'meal-' + ${ms.index}">
+                <summary class="card-head meal-summary">
                     <h2><span th:text="${m.key}">Breakfast</span><span class="meal-head-time" th:unless="${#strings.isEmpty(m.value[0].mealTime)}" th:text="'(' + ${m.value[0].mealTime} + ')'"></span></h2>
-                    <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal planned'"></span>
-                </div>
+                    <span class="meal-summary-side">
+                        <span class="meal-progress" data-meal-progress></span>
+                        <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal planned'"></span>
+                        <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                    </span>
+                </summary>
                 <th:block th:each="i : ${m.value}" th:with="fs=${foods.get(i.id)}">
                     <p class="item-title" th:if="${fs.size() > 1}" th:text="${i.food}">Eggs, spinach, oats &amp; whey</p>
                     <th:block th:each="f : ${fs}" th:with="log=${dietDay.logged(f)}, changed=${dietDay.isChanged(f)}">
@@ -116,7 +120,7 @@
                     </div>
                     <button class="btn primary" type="submit">Add</button>
                 </form>
-            </section>
+            </details>
         </div>
 
         <th:block th:with="others=${dietDay.extrasOutside(meals.keySet())}">

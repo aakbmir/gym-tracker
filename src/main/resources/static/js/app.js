@@ -68,6 +68,27 @@
     });
   });
 
+  // Diet Today meals: "2/5 eaten" on each closed meal; the meal you just changed opens again after the reload.
+  var mealProgress = function (meal) {
+    var badge = meal.querySelector('[data-meal-progress]');
+    if (!badge) return;
+    var boxes = meal.querySelectorAll('.diet-check'), done = 0;
+    boxes.forEach(function (b) { if (b.checked) done++; });
+    badge.textContent = done + '/' + boxes.length + ' eaten';
+    badge.classList.toggle('done', boxes.length > 0 && done === boxes.length);
+  };
+  document.querySelectorAll('details.meal').forEach(function (meal) {
+    mealProgress(meal);
+    meal.querySelectorAll('.diet-check').forEach(function (b) { b.addEventListener('change', function () { mealProgress(meal); }); });
+    meal.querySelectorAll('form').forEach(function (f) {
+      f.addEventListener('submit', function () { try { sessionStorage.setItem('openMeal', meal.id); } catch (e) {} });
+    });
+  });
+  try {
+    var reopen = sessionStorage.getItem('openMeal');
+    if (reopen) { sessionStorage.removeItem('openMeal'); var m = document.getElementById(reopen); if (m) m.open = true; }
+  } catch (e) {}
+
   // Diet tick boxes: save instantly and update totals.
   var summary = document.getElementById('diet-summary');
   document.querySelectorAll('.diet-check').forEach(function (box) {
