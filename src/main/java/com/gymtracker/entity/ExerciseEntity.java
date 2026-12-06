@@ -5,9 +5,11 @@ import com.gymtracker.model.Exercise;
 import jakarta.persistence.*;
 import lombok.*;
 
-/** An exercise in a body part's library (table exercise). */
+/** An exercise in a body part's library (table exercises_master). */
 @Entity
-@Table(name = "exercise", indexes = @Index(name = "idx_exercise_part", columnList = "body_part, position"))
+@Table(
+        name = "exercises_master",
+        indexes = @Index(name = "idx_exercises_master_part", columnList = "body_part, position"))
 @Getter
 @Setter
 @NoArgsConstructor

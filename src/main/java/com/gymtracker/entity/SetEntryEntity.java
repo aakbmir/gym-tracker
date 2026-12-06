@@ -7,13 +7,13 @@ import lombok.*;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-/** One performed set (table set_entry). */
+/** One performed set (table exercise_sets). */
 @Entity
 @Table(
-        name = "set_entry",
+        name = "exercise_sets",
         indexes = {
-            @Index(name = "idx_set_entry_exercise_date", columnList = "exercise_id, workout_date"),
-            @Index(name = "idx_set_entry_date", columnList = "workout_date")
+            @Index(name = "idx_exercise_sets_exercise_date", columnList = "exercise_id, workout_date"),
+            @Index(name = "idx_exercise_sets_date", columnList = "workout_date")
         })
 @Getter
 @Setter

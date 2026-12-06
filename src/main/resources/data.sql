@@ -2,7 +2,7 @@
 -- warm-ups and stretches) and diet plan. Each insert only runs when its table is empty, so a database that
 -- already holds your data is left alone. Edit the content in the app, not here.
 
-insert into exercise (body_part, name, equipment, target_sets, target_reps, notes, position)
+insert into exercises_master (body_part, name, equipment, target_sets, target_reps, notes, position)
 select v.body_part, v.name, v.equipment, v.target_sets, v.target_reps, v.notes, v.position
 from (values
     ('CHEST', 'Incline Barbell Bench Press 30°', 'Barbell', 3, '5-7 / 8-10', 'Upper press. Top set + 2 back-off sets. Alt: Smith, machine', 1),
@@ -116,9 +116,9 @@ from (values
     ('ABS', 'Hanging Knee Raise / Pelvis Curl', 'Bodyweight', 3, '10-15', 'Core, Legs B (Fri). Alt: reverse crunch', 4),
     ('ABS', 'Side Plank', 'Bodyweight', 2, '30-45', 'Daily hip routine. Reps = seconds per side', 5)
 ) as v (body_part, name, equipment, target_sets, target_reps, notes, position)
-where not exists (select 1 from exercise);
+where not exists (select 1 from exercises_master);
 
-insert into diet_item (meal, food, quantity, calories, protein, carbs, fat, position)
+insert into diet_items (meal, food, quantity, calories, protein, carbs, fat, position)
 select v.meal, v.food, v.quantity, v.calories, v.protein, v.carbs, v.fat, v.position
 from (values
     ('05:50 · Before training', 'Banana + creatine water', 'Banana 120 g, water with 5 g creatine', 107, 1.0, 27.0, 0.0, 1),
@@ -128,4 +128,4 @@ from (values
     ('16:30 · Snack', 'Banana, peanut butter & brown bread', 'Banana 120 g, peanut butter 20 g, brown bread 1 slice (30 g)', 299, 9.0, 44.0, 12.0, 5),
     ('20:15 · Dinner', 'Air-fried chicken, rice & lentils', 'Chicken breast 180 g (air-fried), basmati rice 95 g, canned lentils 60 g (rinsed), cucumber 75 g, red capsicum 75 g', 667, 54.0, 95.0, 6.0, 6)
 ) as v (meal, food, quantity, calories, protein, carbs, fat, position)
-where not exists (select 1 from diet_item);
+where not exists (select 1 from diet_items);

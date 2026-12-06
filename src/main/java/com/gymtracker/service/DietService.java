@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Diet plan CRUD and the daily ticks (tables diet_item, diet_log). */
+/** Diet plan CRUD and the daily ticks (tables diet_items, diet_log). */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor

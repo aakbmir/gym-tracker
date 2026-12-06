@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Exercise library CRUD and workout logging (tables exercise, set_entry). */
+/** Exercise library CRUD and workout logging (tables exercises_master, exercise_sets). */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor

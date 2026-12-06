@@ -4,9 +4,9 @@ import com.gymtracker.model.DietItem;
 import jakarta.persistence.*;
 import lombok.*;
 
-/** One item of the diet plan (table diet_item). Macros in grams. */
+/** One item of the diet plan (table diet_items). Macros in grams. */
 @Entity
-@Table(name = "diet_item")
+@Table(name = "diet_items")
 @Getter
 @Setter
 @NoArgsConstructor

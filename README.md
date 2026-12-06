@@ -40,9 +40,10 @@ plan, but only to empty tables, so existing data is never touched.
 
 | Table | Holds |
 |---|---|
-| `exercise` | Exercise library (body part, name, equipment, target sets × reps, notes) |
-| `set_entry` | Every logged set (date, exercise, set, reps, weight, notes) |
-| `diet_item` / `diet_log` | Diet plan and what was eaten per day (off-plan food has no plan item) |
+| `exercises_master` | Exercise library (body part, name, equipment, target sets × reps, notes) |
+| `exercise_sets` | Every logged set (date, exercise, set, reps, weight, notes) |
+| `workout_plan` | Exercises picked for a day's workout, with a done tick |
+| `diet_items` / `diet_log` | Diet plan and what was eaten per day (off-plan food has no plan item) |
 | `weigh_in` | One body-weight reading per week |
 
 ## Deploy to Render
