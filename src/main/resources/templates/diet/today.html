@@ -46,7 +46,7 @@
         <div class="meal-grid">
             <section class="card meal" th:each="m, ms : ${meals}" th:id="'meal-' + ${ms.index}">
                 <div class="card-head">
-                    <h2 th:text="${m.key}">Breakfast</h2>
+                    <h2><span th:text="${m.key}">Breakfast</span><span class="meal-head-time" th:unless="${#strings.isEmpty(m.value[0].mealTime)}" th:text="'(' + ${m.value[0].mealTime} + ')'"></span></h2>
                     <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal planned'"></span>
                 </div>
                 <th:block th:each="i : ${m.value}" th:with="fs=${foods.get(i.id)}">

@@ -136,6 +136,28 @@ public class NutritionService {
                 .toList();
     }
 
+    /**
+     * The amount of a part, without the food words: "3 eggs (150 g)" → "3 (150 g)", "oats 50 g in water" → "50 g".
+     * Empty when the part has no amount.
+     */
+    public static String amountText(String part) {
+        String text = part == null ? "" : part.trim();
+        List<String> pieces = new ArrayList<>();
+        String outside = BRACKETS.matcher(text)
+                .replaceAll(match -> " ".repeat(match.group().length()));
+        Matcher matcher = AMOUNT.matcher(outside.toLowerCase(Locale.ROOT));
+        while (matcher.find()) {
+            if (matcher.start() > 0 && Character.isLetter(outside.charAt(matcher.start() - 1))) continue;
+            String number = matcher.group(1);
+            if (!Character.isDigit(number.charAt(0)) && matcher.group(2) == null && !WORD_NUMBERS.containsKey(number))
+                continue; // "a" / "an" alone
+            pieces.add(text.substring(matcher.start(), matcher.end()).trim());
+        }
+        Matcher brackets = BRACKETS.matcher(text);
+        while (brackets.find()) pieces.add(brackets.group());
+        return String.join(" ", pieces).trim();
+    }
+
     /** The food words of a part that was not recognised: "Dragonfruit stew 200 g (cooked)" → "dragonfruit stew". */
     public static String foodWords(String part) {
         String text = BRACKETS.matcher(part == null ? "" : part.toLowerCase(Locale.ROOT))

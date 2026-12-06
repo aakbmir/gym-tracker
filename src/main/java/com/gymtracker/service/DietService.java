@@ -8,6 +8,8 @@ import com.gymtracker.repository.DietLogRepository;
 import com.gymtracker.shared.NotFoundException;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -346,9 +348,163 @@ public class DietService {
 
     @Transactional
     public int addItem(DietItemForm form) {
-        DietItemEntity item =
-                fill(DietItemEntity.builder().position(items.maxPosition() + 1).build(), form);
+        DietItemEntity item = fill(
+                DietItemEntity.builder()
+                        .position(items.maxPosition() + 1)
+                        .mealTime(mealTimeOf(form.meal()))
+                        .build(),
+                form);
         return items.save(item).getId();
+    }
+
+    /**
+     * Adds what was typed as one plan row per food: "3 eggs, oats 50 g" becomes "Eggs · 3" and "Oats · 50 g". Uses
+     * the worked-out numbers of each food. Returns how many rows were added.
+     */
+    @Transactional
+    public int addFoods(DietItemForm form, List<NutritionService.Line> lines) {
+        if (lines.size() < 2) {
+            addItem(form);
+            return 1;
+        }
+        for (NutritionService.Line line : lines) {
+            String[] foodAndAmount = foodAndAmount(line.text(), line.food());
+            addItem(new DietItemForm(
+                    form.meal(),
+                    foodAndAmount[0],
+                    foodAndAmount[1],
+                    line.calories(),
+                    line.protein(),
+                    line.carbs(),
+                    line.fat(),
+                    true,
+                    form.mealTime()));
+        }
+        return lines.size();
+    }
+
+    /** Renames a meal and/or changes its time, for all its foods (and food logged in it). */
+    @Transactional
+    public void renameMeal(String oldMeal, String newMeal, String mealTime) {
+        String name = blankTo(newMeal, oldMeal);
+        String time = mealTime == null ? "" : mealTime.trim();
+        List<DietItemEntity> mealItems = items.findByMeal(oldMeal);
+        if (mealItems.isEmpty()) throw new NotFoundException("No meal " + oldMeal);
+        for (DietItemEntity item : mealItems) {
+            item.setMeal(name);
+            item.setMealTime(time);
+        }
+        if (!name.equals(oldMeal)) logs.renameMeal(oldMeal, name);
+    }
+
+    /** The time of a meal already in the plan ("" for a new meal). */
+    private String mealTimeOf(String meal) {
+        if (meal == null) return "";
+        return items.findByMeal(meal.trim()).stream()
+                .map(DietItemEntity::getMealTime)
+                .filter(time -> time != null && !time.isBlank())
+                .findFirst()
+                .orElse("");
+    }
+
+    /** "3 eggs (150 g)" → {"Eggs", "3 (150 g)"}; the nutrition table's name if no food words are left. */
+    static String[] foodAndAmount(String text, String knownName) {
+        String amount = NutritionService.amountText(text);
+        String words = NutritionService.foodWords(text);
+        String food = capitalise(words.isEmpty() ? knownName : words);
+        return new String[] {food, amount.isEmpty() && words.isEmpty() ? text.trim() : amount};
+    }
+
+    // ---------- moving an older plan to one food per row ----------
+
+    private static final Pattern TIMED_MEAL = Pattern.compile("^(\\d{1,2}:\\d{2})\\s*·\\s*(.+)$");
+    private static final Map<String, String[]> KNOWN_MEALS = Map.of(
+            "before training", new String[] {"Pre-workout", "5:50 – 6:30 am"},
+            "breakfast (post-training)", new String[] {"Post-workout", "7:30 – 8:00 am"},
+            "office snack", new String[] {"Office snack", "10:30 – 11:00 am"},
+            "lunch", new String[] {"Lunch", "1:00 – 2:00 pm"},
+            "snack", new String[] {"Snack", "4:00 – 5:00 pm"},
+            "dinner", new String[] {"Dinner", "7:00 – 9:00 pm"});
+
+    /** "07:45 · Breakfast (post-training)" → {"Post-workout", "7:30 – 8:00 am"}; null if the name has no time. */
+    static String[] mealAndTime(String meal) {
+        Matcher matcher = TIMED_MEAL.matcher(meal == null ? "" : meal.trim());
+        if (!matcher.matches()) return null;
+        String[] known = KNOWN_MEALS.get(matcher.group(2).trim().toLowerCase(Locale.ROOT));
+        return known != null ? known : new String[] {matcher.group(2).trim(), matcher.group(1)};
+    }
+
+    /**
+     * Plans made before each food had its own row: an item like "Eggs, spinach, oats &amp; whey" becomes one row per
+     * food (keeping the item's numbers), and "07:45 · Breakfast" becomes the meal "Post-workout" at "7:30 – 8:00 am".
+     * Ticks already logged move to the new rows. Does nothing on a plan that is already like that.
+     */
+    @Transactional
+    public int upgradePlan() {
+        int changed = 0;
+        Map<String, String> renamed = new LinkedHashMap<>();
+        int position = 1;
+        for (DietItemEntity item : items.findAllByOrderByPositionAscIdAsc()) {
+            String[] mealAndTime = mealAndTime(item.getMeal());
+            if (mealAndTime != null) {
+                renamed.put(item.getMeal(), mealAndTime[0]);
+                item.setMeal(mealAndTime[0]);
+                if (item.getMealTime() == null || item.getMealTime().isBlank()) item.setMealTime(mealAndTime[1]);
+                changed++;
+            }
+            List<PlanFood> foods = foods(item.toRecord());
+            if (foods.size() < 2) {
+                item.setPosition(position++);
+                continue;
+            }
+            List<DietItemEntity> rows = new ArrayList<>();
+            for (PlanFood food : foods) {
+                String[] foodAndAmount = foodAndAmount(food.quantity(), food.label());
+                rows.add(items.save(DietItemEntity.builder()
+                        .meal(item.getMeal())
+                        .mealTime(item.getMealTime())
+                        .food(foodAndAmount[0])
+                        .quantity(foodAndAmount[1])
+                        .calories(food.calories())
+                        .protein(food.protein())
+                        .carbs(food.carbs())
+                        .fat(food.fat())
+                        .position(position++)
+                        .build()));
+            }
+            for (DietLogEntity log : logs.findByItemId(item.getId())) {
+                if (log.getComponent() != null && log.getComponent() < rows.size()) {
+                    DietItemEntity row = rows.get(log.getComponent());
+                    // Eaten as planned stays "as planned" (the amount is now written without the food name).
+                    if (log.getQuantity().equals(foods.get(log.getComponent()).quantity()))
+                        log.setQuantity(row.getQuantity());
+                    log.setItemId(row.getId());
+                    log.setComponent(0);
+                    log.setFood(row.getFood());
+                } else if (log.getComponent() == null) {
+                    // Whole item ticked: one log per food.
+                    for (int foodIndex = 0; foodIndex < rows.size(); foodIndex++) {
+                        DietItemEntity row = rows.get(foodIndex);
+                        insertLog(
+                                log.getLogDate(),
+                                row.getId(),
+                                0,
+                                row.getMeal(),
+                                row.getFood(),
+                                row.getQuantity(),
+                                row.getCalories(),
+                                row.getProtein(),
+                                row.getCarbs(),
+                                row.getFat());
+                    }
+                    logs.delete(log);
+                } else log.setItemId(null);
+            }
+            items.delete(item);
+            changed++;
+        }
+        renamed.forEach((oldMeal, newMeal) -> logs.renameMeal(oldMeal, newMeal));
+        return changed;
     }
 
     @Transactional
@@ -366,6 +522,7 @@ public class DietService {
     private static DietItemEntity fill(DietItemEntity item, DietItemForm form) {
         if (form.food() == null || form.food().isBlank()) throw new IllegalArgumentException("Food name is required");
         item.setMeal(blankTo(form.meal(), "Other"));
+        if (form.mealTime() != null) item.setMealTime(form.mealTime().trim());
         item.setFood(form.food().trim());
         item.setQuantity(form.quantity() == null ? "" : form.quantity().trim());
         item.setCalories(form.calories() == null ? 0 : form.calories());

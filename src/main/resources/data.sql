@@ -118,14 +118,33 @@ from (values
 ) as v (body_part, name, equipment, target_sets, target_reps, notes, position)
 where not exists (select 1 from exercises_master);
 
-insert into diet_items (meal, food, quantity, calories, protein, carbs, fat, position)
-select v.meal, v.food, v.quantity, v.calories, v.protein, v.carbs, v.fat, v.position
+insert into diet_items (meal, meal_time, food, quantity, calories, protein, carbs, fat, position)
+select v.meal, v.meal_time, v.food, v.quantity, v.calories, v.protein, v.carbs, v.fat, v.position
 from (values
-    ('05:50 · Before training', 'Banana + creatine water', 'Banana 120 g, water with 5 g creatine', 107, 1.0, 27.0, 0.0, 1),
-    ('07:45 · Breakfast (post-training)', 'Eggs, spinach, oats & whey', '3 eggs (150 g), olive oil 5 g, spinach 50 g, oats 50 g in water, maple syrup 10 g, whey 1 scoop', 606, 57.0, 46.0, 24.0, 2),
-    ('10:30 · Office snack', 'Nuts, seeds & fruit', 'Walnuts 20 g, almonds 15 g, pumpkin seeds 10 g, orange 150 g, berries 50 g', 373, 11.0, 32.0, 26.0, 3),
-    ('13:30 · Lunch', 'Air-fried chicken & rice', 'Chicken breast 170 g (air-fried), basmati rice 100 g, carrot 75 g, cucumber 75 g', 611, 47.0, 90.0, 5.0, 4),
-    ('16:30 · Snack', 'Banana, peanut butter & brown bread', 'Banana 120 g, peanut butter 20 g, brown bread 1 slice (30 g)', 299, 9.0, 44.0, 12.0, 5),
-    ('20:15 · Dinner', 'Air-fried chicken, rice & lentils', 'Chicken breast 180 g (air-fried), basmati rice 95 g, canned lentils 60 g (rinsed), cucumber 75 g, red capsicum 75 g', 667, 54.0, 95.0, 6.0, 6)
-) as v (meal, food, quantity, calories, protein, carbs, fat, position)
+    ('Pre-workout', '5:50 – 6:30 am', 'Banana', '120 g', 107, 1.3, 27.4, 0.4, 1),
+    ('Pre-workout', '5:50 – 6:30 am', 'Water with creatine', '5 g', 0, 0, 0, 0, 2),
+    ('Post-workout', '7:30 – 8:00 am', 'Eggs', '3 (150 g)', 215, 18.9, 1.0, 14.3, 3),
+    ('Post-workout', '7:30 – 8:00 am', 'Olive oil', '5 g', 44, 0, 0, 5, 4),
+    ('Post-workout', '7:30 – 8:00 am', 'Spinach', '50 g', 12, 1.5, 1.8, 0.2, 5),
+    ('Post-workout', '7:30 – 8:00 am', 'Oats in water', '50 g', 190, 6.6, 33.9, 3.3, 6),
+    ('Post-workout', '7:30 – 8:00 am', 'Maple syrup', '10 g', 26, 0, 6.7, 0, 7),
+    ('Post-workout', '7:30 – 8:00 am', 'Whey', '1 scoop', 114, 23.4, 2.4, 1.5, 8),
+    ('Office snack', '10:30 – 11:00 am', 'Walnuts', '20 g', 131, 3, 2.7, 13, 9),
+    ('Office snack', '10:30 – 11:00 am', 'Almonds', '15 g', 87, 3.2, 3.2, 7.5, 10),
+    ('Office snack', '10:30 – 11:00 am', 'Pumpkin seeds', '10 g', 56, 3, 1.1, 4.9, 11),
+    ('Office snack', '10:30 – 11:00 am', 'Orange', '150 g', 71, 1.4, 17.7, 0.2, 12),
+    ('Office snack', '10:30 – 11:00 am', 'Berries', '50 g', 25, 0.4, 6, 0.2, 13),
+    ('Lunch', '1:00 – 2:00 pm', 'Chicken breast', '170 g (air-fried)', 204, 38.3, 0, 4.4, 14),
+    ('Lunch', '1:00 – 2:00 pm', 'Basmati rice', '100 g', 360, 7.5, 79, 0.6, 15),
+    ('Lunch', '1:00 – 2:00 pm', 'Carrot', '75 g', 31, 0.7, 7.2, 0.2, 16),
+    ('Lunch', '1:00 – 2:00 pm', 'Cucumber', '75 g', 11, 0.5, 2.7, 0.1, 17),
+    ('Snack', '4:00 – 5:00 pm', 'Banana', '120 g', 107, 1.3, 27.4, 0.4, 18),
+    ('Snack', '4:00 – 5:00 pm', 'Peanut butter', '20 g', 118, 5, 4, 10, 19),
+    ('Snack', '4:00 – 5:00 pm', 'Brown bread', '1 slice (30 g)', 74, 3.9, 12.4, 1, 20),
+    ('Dinner', '7:00 – 9:00 pm', 'Chicken breast', '180 g (air-fried)', 216, 40.5, 0, 4.7, 21),
+    ('Dinner', '7:00 – 9:00 pm', 'Basmati rice', '95 g', 342, 7.1, 75.1, 0.6, 22),
+    ('Dinner', '7:00 – 9:00 pm', 'Canned lentils', '60 g (rinsed)', 70, 5.4, 12.1, 0.2, 23),
+    ('Dinner', '7:00 – 9:00 pm', 'Cucumber', '75 g', 11, 0.5, 2.7, 0.1, 24),
+    ('Dinner', '7:00 – 9:00 pm', 'Red capsicum', '75 g', 23, 0.8, 4.5, 0.2, 25)
+) as v (meal, meal_time, food, quantity, calories, protein, carbs, fat, position)
 where not exists (select 1 from diet_items);

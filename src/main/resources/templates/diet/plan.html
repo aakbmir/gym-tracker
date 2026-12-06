@@ -10,77 +10,124 @@
             <div>
                 <p class="eyebrow">Lean bulk</p>
                 <h1>Diet Plan</h1>
-                <p class="muted" th:text="'Planned total: ' + ${dietDay.plannedCalories()} + ' kcal · ' + ${@fmt.num(dietDay.plannedProtein())} + ' g protein · ' + ${@fmt.num(dietDay.plannedCarbs())} + ' g carbs · ' + ${@fmt.num(dietDay.plannedFat())} + ' g fat per day'"></p>
+                <p class="muted">Every food of every meal. Edit or delete a food on its row; “+ Add food” adds one to that meal.</p>
             </div>
             <a class="btn primary" th:href="@{/diet}">Tick today's meals</a>
         </header>
 
         <section class="card">
-            <h2>Add a food to the plan</h2>
-            <form method="post" th:action="@{/diet/plan}" class="form-row" data-estimate-form>
-                <label>Meal<input name="meal" list="meal-list" required placeholder="Breakfast"></label>
-                <label class="grow">Food<input name="food" required placeholder="e.g. Peanut butter toast"></label>
-                <label class="grow">Quantity<input name="quantity" placeholder="Brown bread 2 slices, peanut butter 20 g"></label>
-                <div class="estimate" data-estimate><span class="muted">Type a food and amount — calories are worked out for you.</span></div>
-                <label class="inline manual-toggle"><input type="checkbox" name="manual" value="true" data-manual-toggle> Enter calories myself</label>
-                <div class="manual-fields hidden">
-                    <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
-                    <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
-                    <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
-                    <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" value="0"></label>
-                </div>
-                <button class="btn primary" type="submit">Add</button>
-            </form>
-        </section>
-
-        <section class="card" th:each="m : ${meals}">
             <div class="card-head">
-                <h2 th:text="${m.key}">Breakfast</h2>
-                <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal'"></span>
+                <h2>Daily plan</h2>
+                <span class="muted small" th:text="${dietDay.plannedCalories()} + ' kcal · P ' + ${@fmt.num(dietDay.plannedProtein())} + ' g · C ' + ${@fmt.num(dietDay.plannedCarbs())} + ' g · F ' + ${@fmt.num(dietDay.plannedFat())} + ' g'"></span>
             </div>
-            <table class="table stack">
-                <thead><tr><th>Food</th><th>Quantity</th><th>kcal</th><th>P</th><th>C</th><th>F</th><th class="right">Actions</th></tr></thead>
+            <p class="muted small" th:if="${meals.isEmpty()}">No meals yet. Add the first one below.</p>
+            <div class="table-wrap" th:unless="${meals.isEmpty()}">
+            <table class="table plan-table">
+                <thead><tr><th>Food</th><th>Quantity</th><th>kcal</th><th>Protein</th><th>Carbs</th><th>Fat</th><th class="right">Actions</th></tr></thead>
                 <tbody>
-                <th:block th:each="i : ${m.value}">
-                    <tr>
-                        <td class="cell-title"><b th:text="${i.food}"></b></td>
-                        <td data-label="Quantity" th:text="${i.quantity}"></td>
-                        <td data-label="kcal" th:text="${i.calories}"></td>
-                        <td data-label="Protein" th:text="${@fmt.num(i.protein)} + ' g'"></td>
-                        <td data-label="Carbs" th:text="${@fmt.num(i.carbs)} + ' g'"></td>
-                        <td data-label="Fat" th:text="${@fmt.num(i.fat)} + ' g'"></td>
+                <th:block th:each="m, ms : ${meals}" th:with="time=${m.value[0].mealTime}">
+                    <tr class="meal-row">
+                        <td colspan="6"><b th:text="${m.key}">Lunch</b>
+                            <span class="muted meal-time" th:unless="${#strings.isEmpty(time)}" th:text="'(' + ${time} + ')'">(1:00 – 2:00 pm)</span></td>
                         <td class="right actions">
-                            <button class="btn small ghost" type="button" th:data-toggle="'item-' + ${i.id}">Edit</button>
-                            <form method="post" th:action="@{/diet/plan/{id}/delete(id=${i.id})}"
-                                  th:data-confirm="'Remove ' + ${i.food} + ' from the plan?'">
-                                <button class="btn small danger" type="submit">Delete</button>
+                            <button class="btn small ghost" type="button" th:data-toggle="'meal-edit-' + ${ms.index}" title="Rename the meal or change its time">✎ Meal</button>
+                            <button class="btn small" type="button" th:data-toggle="'meal-add-' + ${ms.index}">+ Add food</button>
+                        </td>
+                    </tr>
+                    <tr th:id="'meal-edit-' + ${ms.index}" class="edit-row hidden">
+                        <td colspan="7">
+                            <form method="post" th:action="@{/diet/plan/meal}" class="form-row">
+                                <input type="hidden" name="oldMeal" th:value="${m.key}">
+                                <label class="grow">Meal<input name="meal" required th:value="${m.key}"></label>
+                                <label>Time<input name="mealTime" th:value="${time}" placeholder="e.g. 1:00 – 2:00 pm"></label>
+                                <button class="btn primary" type="submit">Save</button>
+                                <button class="btn ghost" type="button" th:data-toggle="'meal-edit-' + ${ms.index}">Cancel</button>
                             </form>
                         </td>
                     </tr>
-                    <tr th:id="'item-' + ${i.id}" class="edit-row hidden">
+                    <tr th:id="'meal-add-' + ${ms.index}" class="edit-row hidden">
                         <td colspan="7">
-                            <form method="post" th:action="@{/diet/plan/{id}(id=${i.id})}" class="form-row" data-estimate-form>
-                                <label>Meal<input name="meal" list="meal-list" required th:value="${i.meal}"></label>
-                                <label class="grow">Food<input name="food" required th:value="${i.food}"></label>
-                                <label>Quantity<input name="quantity" th:value="${i.quantity}"></label>
-                                <div class="estimate" data-estimate><span class="muted">Type a food and amount — calories are worked out for you.</span></div>
-                                <label class="inline manual-toggle"><input type="checkbox" name="manual" value="true" data-manual-toggle> Enter calories myself</label>
-                                <div class="manual-fields hidden">
-                                    <label class="narrow">kcal<input name="calories" type="number" min="0" th:value="${i.calories}"></label>
-                                    <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" th:value="${@fmt.num(i.protein)}"></label>
-                                    <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" th:value="${@fmt.num(i.carbs)}"></label>
-                                    <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" th:value="${@fmt.num(i.fat)}"></label>
-                                </div>
-                                <button class="btn primary" type="submit">Save</button>
-                                <button class="btn ghost" type="button" th:data-toggle="'item-' + ${i.id}">Cancel</button>
+                            <form method="post" th:action="@{/diet/plan}" class="form-row" data-estimate-form>
+                                <input type="hidden" name="meal" th:value="${m.key}">
+                                <input type="hidden" name="mealTime" th:value="${time}">
+                                <th:block th:replace="~{:: food-fields(food='', quantity='', item=null)}"></th:block>
+                                <button class="btn primary" type="submit">Add</button>
+                                <button class="btn ghost" type="button" th:data-toggle="'meal-add-' + ${ms.index}">Cancel</button>
                             </form>
                         </td>
+                    </tr>
+                    <th:block th:each="i : ${m.value}">
+                        <tr>
+                            <td class="cell-title food-cell" th:text="${i.food}">Banana</td>
+                            <td data-label="Quantity" th:text="${i.quantity}">120 g</td>
+                            <td data-label="kcal" th:text="${i.calories}">107</td>
+                            <td data-label="Protein" th:text="${@fmt.num(i.protein)} + ' g'"></td>
+                            <td data-label="Carbs" th:text="${@fmt.num(i.carbs)} + ' g'"></td>
+                            <td data-label="Fat" th:text="${@fmt.num(i.fat)} + ' g'"></td>
+                            <td class="right actions">
+                                <button class="btn small ghost" type="button" th:data-toggle="'item-' + ${i.id}">Edit</button>
+                                <form method="post" th:action="@{/diet/plan/{id}/delete(id=${i.id})}"
+                                      th:data-confirm="'Remove ' + ${i.food} + ' from ' + ${m.key} + '?'">
+                                    <button class="btn small danger" type="submit">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:id="'item-' + ${i.id}" class="edit-row editing hidden">
+                            <td colspan="7">
+                                <form method="post" th:action="@{/diet/plan/{id}(id=${i.id})}" class="form-row" data-estimate-form>
+                                    <input type="hidden" name="meal" th:value="${i.meal}">
+                                    <input type="hidden" name="mealTime" th:value="${i.mealTime}">
+                                    <th:block th:replace="~{:: food-fields(food=${i.food}, quantity=${i.quantity}, item=${i})}"></th:block>
+                                    <button class="btn primary" type="submit">Save</button>
+                                    <button class="btn ghost" type="button" th:data-toggle="'item-' + ${i.id}">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </th:block>
+                    <tr class="total-row">
+                        <td colspan="2">Meal total</td>
+                        <td data-label="kcal" th:text="${#aggregates.sum(m.value.![calories])}">606</td>
+                        <td data-label="Protein" th:text="${@fmt.num(#aggregates.sum(m.value.![protein]))} + ' g'"></td>
+                        <td data-label="Carbs" th:text="${@fmt.num(#aggregates.sum(m.value.![carbs]))} + ' g'"></td>
+                        <td data-label="Fat" th:text="${@fmt.num(#aggregates.sum(m.value.![fat]))} + ' g'"></td>
+                        <td></td>
                     </tr>
                 </th:block>
+                <tr class="day-row">
+                    <td colspan="2">Day total</td>
+                    <td data-label="kcal" th:text="${dietDay.plannedCalories()}">2645</td>
+                    <td data-label="Protein" th:text="${@fmt.num(dietDay.plannedProtein())} + ' g'"></td>
+                    <td data-label="Carbs" th:text="${@fmt.num(dietDay.plannedCarbs())} + ' g'"></td>
+                    <td data-label="Fat" th:text="${@fmt.num(dietDay.plannedFat())} + ' g'"></td>
+                    <td></td>
+                </tr>
                 </tbody>
             </table>
+            </div>
+
+            <div class="add-meal">
+                <button class="btn" type="button" data-toggle="meal-new">+ Add a meal</button>
+                <form id="meal-new" method="post" th:action="@{/diet/plan}" class="form-row hidden" data-estimate-form>
+                    <label>Meal<input name="meal" required placeholder="e.g. Evening snack"></label>
+                    <label>Time<input name="mealTime" placeholder="e.g. 9:30 – 10:00 pm"></label>
+                    <th:block th:replace="~{:: food-fields(food='', quantity='', item=null)}"></th:block>
+                    <button class="btn primary" type="submit">Add</button>
+                </form>
+            </div>
         </section>
-        <datalist id="meal-list"><option th:each="m : ${meals}" th:value="${m.key}"></option></datalist>
+
+        <th:block th:if="${false}"><th:block th:fragment="food-fields(food, quantity, item)">
+            <label class="grow">Food<input name="food" required th:value="${food}" placeholder="e.g. Greek yogurt"></label>
+            <label class="grow">Quantity<input name="quantity" th:value="${quantity}" placeholder="e.g. 150 g, 2 slices, 1 scoop"></label>
+            <div class="estimate" data-estimate><span class="muted">Type a food and amount — calories are worked out for you.</span></div>
+            <label class="inline manual-toggle"><input type="checkbox" name="manual" value="true" data-manual-toggle> Enter calories myself</label>
+            <div class="manual-fields hidden">
+                <label class="narrow">kcal<input name="calories" type="number" min="0" th:value="${item == null ? 0 : item.calories}"></label>
+                <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" th:value="${item == null ? 0 : @fmt.num(item.protein)}"></label>
+                <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" th:value="${item == null ? 0 : @fmt.num(item.carbs)}"></label>
+                <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" th:value="${item == null ? 0 : @fmt.num(item.fat)}"></label>
+            </div>
+        </th:block></th:block>
     </main>
 </div>
 <script th:src="@{/js/app.js}"></script>

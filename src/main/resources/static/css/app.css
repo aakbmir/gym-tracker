@@ -515,3 +515,16 @@ code.light { background: #f3f4f6; }
 .suggest li:hover, .suggest li.active { background: var(--accent-soft); }
 .suggest li.suggest-none { cursor: default; color: var(--muted); font-size: 13px; }
 .suggest li.suggest-none:hover { background: transparent; }
+
+/* Diet Plan: one table, a header row per meal, a total under it */
+.plan-table .food-cell { font-weight: 600; white-space: nowrap; }
+.plan-table tr.meal-row td { background: #f8fafc; border-top: 2px solid var(--line); padding-top: 14px; font-size: 15px; }
+.plan-table .meal-time { font-weight: 500; font-size: 14px; margin-left: 4px; }
+.plan-table tr.total-row td { font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+.plan-table tr.day-row td { font-weight: 800; font-size: 15px; background: var(--ink); color: #fff; }
+.plan-table tr.editing td { background: #fffbeb; }
+.plan-table .actions { white-space: nowrap; }
+.plan-table .actions form { display: inline; }
+.add-meal { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.add-meal .form-row { width: 100%; }
+.meal-head-time { font-weight: 500; font-size: 14px; color: var(--muted); margin-left: 4px; }

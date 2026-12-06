@@ -154,8 +154,8 @@ public class DietController {
             @RequestParam(required = false) Double fat,
             @RequestParam(required = false) Boolean manual,
             RedirectAttributes redirect) {
-        DietItemForm form =
-                calculated(new DietItemForm(meal, food, quantity, calories, protein, carbs, fat, manual), redirect);
+        DietItemForm form = calculated(
+                new DietItemForm(meal, food, quantity, calories, protein, carbs, fat, manual, null), redirect);
         if (form == null) return "redirect:/diet?date=" + date;
         String label =
                 quantity == null || quantity.isBlank() ? food.trim() : food.trim() + " (" + quantity.trim() + ")";
@@ -179,15 +179,31 @@ public class DietController {
         return "diet/plan";
     }
 
+    /** Adds food to a meal of the plan; "3 eggs, oats 50 g" becomes one row per food. */
     @PostMapping("/plan")
     public String addItem(@ModelAttribute DietItemForm form, RedirectAttributes redirect) {
         DietItemForm calculatedForm = calculated(form, redirect);
         if (calculatedForm == null) return "redirect:/diet/plan";
-        service.addItem(calculatedForm);
+        List<NutritionService.Line> lines = calculatedForm.isManual()
+                ? List.of()
+                : nutrition.estimate(form.food(), form.quantity()).lines();
+        int rows = service.addFoods(calculatedForm, lines);
         redirect.addFlashAttribute(
                 "flash",
-                "Added " + calculatedForm.food() + " to " + calculatedForm.meal() + " — " + calculatedForm.calories()
-                        + " kcal.");
+                "Added " + (rows > 1 ? rows + " foods" : calculatedForm.food()) + " to " + calculatedForm.meal() + " — "
+                        + calculatedForm.calories() + " kcal.");
+        return "redirect:/diet/plan";
+    }
+
+    /** Renames a meal and/or changes its time. */
+    @PostMapping("/plan/meal")
+    public String renameMeal(
+            @RequestParam String oldMeal,
+            @RequestParam String meal,
+            @RequestParam(required = false) String mealTime,
+            RedirectAttributes redirect) {
+        service.renameMeal(oldMeal, meal, mealTime);
+        redirect.addFlashAttribute("flash", "Saved the meal " + meal.trim() + ".");
         return "redirect:/diet/plan";
     }
 

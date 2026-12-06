@@ -1,5 +1,13 @@
 package com.gymtracker.model;
 
-/** One item of the diet plan ("Diet Plan" sheet). Macros in grams. */
+/** One food of the diet plan, in a meal with an approximate time ("7:30 – 8:00 am"). Macros in grams. */
 public record DietItem(
-        int id, String meal, String food, String quantity, int calories, double protein, double carbs, double fat) {}
+        int id,
+        String meal,
+        String mealTime,
+        String food,
+        String quantity,
+        int calories,
+        double protein,
+        double carbs,
+        double fat) {}

@@ -15,6 +15,13 @@ public interface DietLogRepository extends JpaRepository<DietLogEntity, Integer>
 
     List<DietLogEntity> findByLogDateOrderByIdAsc(LocalDate logDate);
 
+    List<DietLogEntity> findByItemId(Integer itemId);
+
+    /** When a meal is renamed: food logged in it keeps showing under it. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update DietLogEntity l set l.meal = :newMeal where l.meal = :oldMeal")
+    int renameMeal(String oldMeal, String newMeal);
+
     Optional<DietLogEntity> findFirstByOrderByLogDateAsc();
 
     @Query(

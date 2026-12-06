@@ -12,13 +12,14 @@ public record DietItemForm(
         Double protein,
         Double carbs,
         Double fat,
-        Boolean manual) {
+        Boolean manual,
+        String mealTime) {
 
     public boolean isManual() {
         return Boolean.TRUE.equals(manual);
     }
 
     public DietItemForm withNutrition(int calories, double protein, double carbs, double fat) {
-        return new DietItemForm(meal, food, quantity, calories, protein, carbs, fat, manual);
+        return new DietItemForm(meal, food, quantity, calories, protein, carbs, fat, manual, mealTime);
     }
 }

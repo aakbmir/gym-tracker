@@ -11,4 +11,6 @@ public interface DietItemRepository extends JpaRepository<DietItemEntity, Intege
 
     @Query("select coalesce(max(i.position), 0) from DietItemEntity i")
     int maxPosition();
+
+    List<DietItemEntity> findByMeal(String meal);
 }
