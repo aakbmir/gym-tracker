@@ -48,6 +48,9 @@ public class DietHistoryController {
                 days.stream().mapToInt(DietDayTotal::calories).average().orElse(0);
         double avgProtein =
                 days.stream().mapToDouble(DietDayTotal::protein).average().orElse(0);
+        double avgCarbs =
+                days.stream().mapToDouble(DietDayTotal::carbs).average().orElse(0);
+        double avgFat = days.stream().mapToDouble(DietDayTotal::fat).average().orElse(0);
         long onPlan = days.stream()
                 .filter(day -> Math.abs(day.percentOf(planned) - 100) <= 10)
                 .count();
@@ -105,6 +108,10 @@ public class DietHistoryController {
         model.addAttribute("logged", logged);
         model.addAttribute("avgKcal", (int) Math.round(avgKcal));
         model.addAttribute("avgProtein", Math.round(avgProtein));
+        model.addAttribute("avgCarbs", Math.round(avgCarbs));
+        model.addAttribute("avgFat", Math.round(avgFat));
+        model.addAttribute("plannedCarbs", Math.round(plan.plannedCarbs()));
+        model.addAttribute("plannedFat", Math.round(plan.plannedFat()));
         model.addAttribute("onPlan", onPlan);
         model.addAttribute("chartData", Map.of("days", chart, "planned", planned));
         return "diet/history";

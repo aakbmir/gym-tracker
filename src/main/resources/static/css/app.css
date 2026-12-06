@@ -528,3 +528,7 @@ code.light { background: #f3f4f6; }
 .add-meal { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .add-meal .form-row { width: 100%; }
 .meal-head-time { font-weight: 500; font-size: 14px; color: var(--muted); margin-left: 4px; }
+
+/* Diet History: six figures, three per row */
+.stats.six { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .stats.six { grid-template-columns: repeat(2, 1fr); } }

@@ -24,25 +24,36 @@
         </section>
 
         <th:block th:unless="${days.isEmpty()}">
-            <section class="stats">
+            <section class="stats six">
                 <div class="stat">
-                    <span class="stat-label">Average per day</span>
-                    <span class="stat-value"><b th:text="${#numbers.formatInteger(avgKcal, 1, 'COMMA')}">2,540</b><small>kcal</small></span>
-                    <span class="muted small" th:text="${planned == 0 ? '' : (avgKcal * 100 / planned) + '% of plan'}"></span>
+                    <span class="stat-label">Average calories</span>
+                    <span class="stat-value"><b th:text="${#numbers.formatInteger(avgKcal, 1, 'COMMA')}">2,540</b><small>kcal / day</small></span>
+                    <span class="muted small" th:text="${planned == 0 ? '' : (avgKcal * 100 / planned) + '% of plan (' + #numbers.formatInteger(planned, 1, 'COMMA') + ' kcal)'}"></span>
                 </div>
                 <div class="stat">
                     <span class="stat-label">Average protein</span>
-                    <span class="stat-value"><b th:text="${avgProtein}">170</b><small>g</small></span>
+                    <span class="stat-value"><b th:text="${avgProtein}">170</b><small>g / day</small></span>
                     <span class="muted small" th:text="'plan ' + ${plannedProtein} + ' g'"></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Average carbs</span>
+                    <span class="stat-value"><b th:text="${avgCarbs}">330</b><small>g / day</small></span>
+                    <span class="muted small" th:text="'plan ' + ${plannedCarbs} + ' g'"></span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Average fat</span>
+                    <span class="stat-value"><b th:text="${avgFat}">75</b><small>g / day</small></span>
+                    <span class="muted small" th:text="'plan ' + ${plannedFat} + ' g'"></span>
                 </div>
                 <div class="stat">
                     <span class="stat-label">Days logged</span>
                     <span class="stat-value"><b th:text="${logged}">12</b><small th:text="'of ' + ${spanDays}">of 30</small></span>
+                    <span class="muted small">days you ticked or added any food</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Days on plan</span>
+                    <span class="stat-label">Days on target</span>
                     <span class="stat-value"><b th:text="${onPlan}">8</b><small th:text="'of ' + ${logged}">of 12</small></span>
-                    <span class="muted small">within ±10% of plan kcal</span>
+                    <span class="muted small" th:text="${planned == 0} ? 'calories within 10% of plan' : 'ate ' + ${#numbers.formatInteger(planned * 0.9, 1, 'COMMA')} + '–' + ${#numbers.formatInteger(planned * 1.1, 1, 'COMMA')} + ' kcal (plan ±10%)'"></span>
                 </div>
             </section>
 
