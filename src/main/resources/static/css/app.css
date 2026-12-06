@@ -506,3 +506,12 @@ code.light { background: #f3f4f6; }
   .period .stats { gap: 8px; }
   .period .stat { padding: 12px; }
 }
+
+/* Food suggestions under the food boxes */
+.suggest-host { position: relative; }
+.suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); max-height: 320px; overflow-y: auto; min-width: 260px; }
+.suggest li { padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 400; }
+.suggest li span { color: var(--muted); font-size: 12px; }
+.suggest li:hover, .suggest li.active { background: var(--accent-soft); }
+.suggest li.suggest-none { cursor: default; color: var(--muted); font-size: 13px; }
+.suggest li.suggest-none:hover { background: transparent; }

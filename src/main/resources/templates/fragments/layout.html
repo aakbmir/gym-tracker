@@ -51,6 +51,8 @@
                     <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg><span>Diet Today</span></a>
                 <a th:href="@{/diet/plan}" class="sub-link" th:classappend="${cp == '/diet/plan'} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8zM9 4v4H5M9 13h6M9 17h6"/></svg><span>Diet Plan</span></a>
+                <a th:href="@{/diet/foods}" class="sub-link" th:classappend="${#strings.startsWith(cp, '/diet/foods')} ? 'active'">
+                    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Food List</span></a>
                 <a th:href="@{/diet/history}" class="sub-link" th:classappend="${cp == '/diet/history'} ? 'active'">
                     <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Diet History</span></a>
                 <a th:href="@{/weight}" class="sub-link" th:classappend="${cp == '/weight'} ? 'active'">

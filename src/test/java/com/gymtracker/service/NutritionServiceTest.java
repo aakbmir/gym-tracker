@@ -60,8 +60,7 @@ class NutritionServiceTest {
         assertThat(estimate.calories()).isEqualTo(114);
         assertThat(nutrition.estimate("Rice", "2").complete()).isFalse(); // a count of rice means nothing
         assertThat(nutrition.estimate("Mystery bar", "").complete()).isFalse();
-        assertThat(nutrition.estimate("Dragonfruit stew", "300 ml").unknown())
-                .containsExactly("Dragonfruit stew 300 ml");
+        assertThat(nutrition.estimate("Snozzberry fizz", "300 ml").unknown()).containsExactly("Snozzberry fizz 300 ml");
     }
 
     @Test
@@ -81,5 +80,33 @@ class NutritionServiceTest {
                 .satisfies(line -> assertThat(line.food()).isEqualToIgnoringCase("mac and cheese"));
         assertThat(nutrition.estimate("Oats", "60 g and milk 200 ml").calories())
                 .isEqualTo(227 + 122);
+    }
+
+    @Test
+    void worldFoodsAndFastFood() {
+        assertThat(nutrition.estimate("Lamb chops", "3").calories()).isEqualTo(617); // 3 × 70 g
+        assertThat(nutrition.estimate("McDonald's Big Mac", "").calories()).isEqualTo(563);
+        assertThat(nutrition.estimate("Chicken seekh kebab", "2").calories()).isEqualTo(234);
+        assertThat(nutrition.estimate("Ćevapi", "10").calories()).isEqualTo(625);
+        assertThat(nutrition.estimate("Coke", "1 can").calories()).isEqualTo(139);
+        assertThat(nutrition.estimate("Large fries", "").calories()).isEqualTo(468);
+        assertThat(nutrition.estimate("9 chicken fries", "").complete()).isTrue();
+        assertThat(nutrition.foods()).hasSizeGreaterThan(3000);
+    }
+
+    @Test
+    void searchFindsFoodsByAnyName() {
+        assertThat(nutrition.search("big mac", 5)).first().satisfies(food -> assertThat(food.name())
+                .containsIgnoringCase("big mac"));
+        assertThat(nutrition.search("lamb chop", 5))
+                .extracting(NutritionService.Food::key)
+                .contains("lamb_chop");
+        assertThat(nutrition.search("zzzz", 5)).isEmpty();
+    }
+
+    @Test
+    void foodWordsDropTheAmount() {
+        assertThat(NutritionService.foodWords("Snozzberry fizz 300 ml (cold)")).isEqualTo("snozzberry fizz");
+        assertThat(NutritionService.foodWords("2 pieces of Grandma's pie")).isEqualTo("grandma's pie");
     }
 }

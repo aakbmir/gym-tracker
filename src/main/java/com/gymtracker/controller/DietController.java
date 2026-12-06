@@ -4,6 +4,7 @@ import com.gymtracker.model.DietDay;
 import com.gymtracker.model.DietItem;
 import com.gymtracker.model.DietItemForm;
 import com.gymtracker.service.DietService;
+import com.gymtracker.service.FoodMasterService;
 import com.gymtracker.service.NutritionService;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -22,10 +23,12 @@ public class DietController {
 
     private final DietService service;
     private final NutritionService nutrition;
+    private final FoodMasterService foodMaster;
 
-    public DietController(DietService service, NutritionService nutrition) {
+    public DietController(DietService service, NutritionService nutrition, FoodMasterService foodMaster) {
         this.service = service;
         this.nutrition = nutrition;
+        this.foodMaster = foodMaster;
     }
 
     /** Live calorie preview for the forms (food + quantity → kcal and macros). */
@@ -59,8 +62,13 @@ public class DietController {
 
     /** Fills in calories and macros from food + quantity; null (with a message) if part of it is unknown. */
     private DietItemForm calculated(DietItemForm form, RedirectAttributes redirect) {
-        if (form.isManual()) return form;
         NutritionService.Estimate estimate = nutrition.estimate(form.food(), form.quantity());
+        // Foods that are not in food_master are noted in excluded_foods (Diet & Weight → Food List) to look up later.
+        if (!estimate.unknown().isEmpty()) foodMaster.recordMissing(estimate.unknown());
+        else if (estimate.lines().isEmpty()
+                && form.food() != null
+                && !form.food().isBlank()) foodMaster.recordMissing(List.of(form.food()));
+        if (form.isManual()) return form;
         if (!estimate.complete()) {
             redirect.addFlashAttribute(
                     "flash",
@@ -70,7 +78,8 @@ public class DietController {
                                     estimate.unknown().isEmpty()
                                             ? List.of(String.valueOf(form.food()))
                                             : estimate.unknown())
-                            + ". Write it with an amount like \"200 g\" or \"2 eggs\", or tick \"Enter calories myself\".");
+                            + ". Write it with an amount like \"200 g\" or \"2 eggs\", or tick \"Enter calories myself\"."
+                            + " It is noted under Diet & Weight → Food List so you can add it later.");
             return null;
         }
         return form.withNutrition(estimate.calories(), estimate.protein(), estimate.carbs(), estimate.fat());

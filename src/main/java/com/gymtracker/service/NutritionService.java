@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -12,8 +13,9 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 /**
- * Works out calories and macros from a food name and a free-text quantity, using the built-in table in
- * {@code nutrition/foods.csv} (values per 100 g, raw/dry unless the food is "cooked").
+ * Works out calories and macros from a food name and a free-text quantity, using the foods of the food_master table
+ * (values per 100 g, raw/dry unless the food is "cooked"). Until the table is loaded (and in unit tests) it uses
+ * {@code nutrition/foods.csv}, the file the table is seeded from.
  * <p>
  * Understands lists like "Chicken breast 170 g (air-fried), basmati rice 100 g, carrot 75 g",
  * counts ("3 eggs", "1 banana"), grams in brackets ("3 eggs (150 g)"), kg / ml / l, and household
@@ -22,16 +24,34 @@ import org.springframework.stereotype.Service;
 @Service
 public class NutritionService {
 
-    /** One food of the table. {@code units} maps piece/slice/scoop/tbsp/tsp/cup to grams. */
+    /** One food of the table. {@code units} maps piece/slice/scoop/tbsp/tsp/cup/can/bottle/glass to grams. */
     public record Food(
             String key,
             String name,
+            List<String> aliases,
             double kcal,
             double protein,
             double carbs,
             double fat,
             Map<String, Double> units,
-            String cookedKey) {}
+            String cookedKey,
+            String category) {
+
+        /** The units as stored: "piece=120|cup=150". */
+        public String unitsText() {
+            StringBuilder out = new StringBuilder();
+            units.forEach((unit, grams) -> {
+                if (!out.isEmpty()) out.append('|');
+                out.append(unit).append('=').append(grams % 1 == 0 ? String.valueOf(grams.longValue()) : grams);
+            });
+            return out.toString();
+        }
+
+        /** Grams of one piece/serving, or null. */
+        public Double serving() {
+            return units.get("piece");
+        }
+    }
 
     /** One recognised part of the quantity. */
     public record Line(
@@ -50,23 +70,87 @@ public class NutritionService {
     private static final Pattern BRACKETS = Pattern.compile("\\([^)]*\\)");
     private static final Pattern AMOUNT = Pattern.compile(
             "(\\d+(?:\\.\\d+)?(?:/\\d+)?|½|¼|¾|half|one|two|three|four|five|six|a|an)\\s*"
-                    + "(kg|kgs|g|gm|gms|grams?|ml|millilit(?:re|er)s?|l|lit(?:re|er)s?|scoops?|slices?|tbsps?|tablespoons?|tsps?|teaspoons?|cups?|pcs?|pieces?|servings?|plates?|bowls?|portions?|x)?(?![a-z])");
+                    + "(kg|kgs|g|gm|gms|grams?|ml|millilit(?:re|er)s?|l|lit(?:re|er)s?|scoops?|slices?|tbsps?|tablespoons?|tsps?|teaspoons?|cups?|cans?|bottles?|glass(?:es)?|pcs?|pieces?|servings?|plates?|bowls?|portions?|x)?(?![a-z])");
     private static final Set<String> COOKED_WORDS =
             Set.of("cooked", "boiled", "steamed", "grilled", "roasted", "baked");
     private static final Map<String, Double> WORD_NUMBERS = Map.of(
             "½", 0.5, "¼", 0.25, "¾", 0.75, "half", 0.5, "one", 1.0, "two", 2.0, "three", 3.0, "four", 4.0, "five", 5.0,
             "six", 6.0);
 
-    private final Map<String, Food> byKey = new LinkedHashMap<>();
-    /** Normalised name → food, longest names first so "peanut butter" wins over "butter". */
-    private final List<Map.Entry<String, Food>> names = new ArrayList<>();
+    /** The foods by key, and normalised name → food with the longest names first ("peanut butter" before "butter"). */
+    private record Index(Map<String, Food> byKey, List<Map.Entry<String, Food>> names) {}
 
+    private volatile Index index;
+
+    /** Starts with the foods of {@code nutrition/foods.csv}; {@link #use} swaps in the food_master table. */
     public NutritionService() {
-        load();
+        use(readCsv());
     }
 
     public Collection<Food> foods() {
-        return byKey.values();
+        return index.byKey().values();
+    }
+
+    /** Replaces the foods the calculator knows (called with the rows of food_master). */
+    public void use(Collection<Food> foods) {
+        Map<String, Food> byKey = new LinkedHashMap<>();
+        List<Map.Entry<String, Food>> names = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Food food : foods) {
+            byKey.put(food.key(), food);
+            for (String alias : food.aliases()) {
+                String normalised = normalise(alias);
+                if (!normalised.isEmpty() && seen.add(normalised)) names.add(Map.entry(normalised, food));
+            }
+        }
+        names.sort((first, second) ->
+                Integer.compare(second.getKey().length(), first.getKey().length()));
+        index = new Index(byKey, List.copyOf(names));
+    }
+
+    /**
+     * Foods whose name matches what was typed, best first: the exact name, then names starting with it, then names
+     * containing every typed word.
+     */
+    public List<Food> search(String query, int limit) {
+        String wanted = normalise(query == null ? "" : query);
+        if (wanted.isEmpty()) return List.of();
+        String[] words = wanted.split(" ");
+        Map<Food, Integer> best = new LinkedHashMap<>();
+        for (Map.Entry<String, Food> entry : index.names()) {
+            String name = entry.getKey();
+            int score;
+            if (name.equals(wanted)) score = 0;
+            else if (name.startsWith(wanted)) score = 1;
+            else if ((" " + name).contains(" " + wanted)) score = 2;
+            else if (Arrays.stream(words).allMatch(word -> (" " + name).contains(" " + word))) score = 3;
+            else continue;
+            // Shorter names first within a score: "fries" before "large cajun fries".
+            int rank = score * 1000 + Math.min(name.length(), 999);
+            best.merge(entry.getValue(), rank, Math::min);
+        }
+        return best.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue())
+                .limit(limit)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /** The food words of a part that was not recognised: "Dragonfruit stew 200 g (cooked)" → "dragonfruit stew". */
+    public static String foodWords(String part) {
+        String text = BRACKETS.matcher(part == null ? "" : part.toLowerCase(Locale.ROOT))
+                .replaceAll(" ");
+        // Amounts, but not letters inside a word ("a" in "grandma's").
+        Matcher matcher = AMOUNT.matcher(text);
+        StringBuilder withoutAmounts = new StringBuilder();
+        while (matcher.find()) {
+            boolean insideWord = matcher.start() > 0 && Character.isLetter(text.charAt(matcher.start() - 1));
+            matcher.appendReplacement(withoutAmounts, insideWord ? Matcher.quoteReplacement(matcher.group()) : " ");
+        }
+        matcher.appendTail(withoutAmounts);
+        text = withoutAmounts.toString();
+        text = text.replaceAll("\\b(raw|dry|uncooked|of|approx|about)\\b", " ");
+        return text.replaceAll("[^\\p{L}&' ]+", " ").replaceAll("\\s+", " ").trim();
     }
 
     public Estimate estimate(String food, String quantity) {
@@ -124,7 +208,8 @@ public class NutritionService {
         String text = BRACKETS.matcher(lower).replaceAll(" ");
 
         String nameText = normalise(foodName == null ? text : foodName.toLowerCase(Locale.ROOT));
-        List<int[]> hits = findFoods(nameText);
+        Index current = index; // one snapshot, in case the table is reloaded meanwhile
+        List<int[]> hits = findFoods(nameText, current.names());
         if (hits.isEmpty()) return null;
 
         // Amounts in the text, ignoring words that are part of a food name ("a" in "banana" never matches: whole words
@@ -144,10 +229,10 @@ public class NutritionService {
                             Math.min(Math.abs(foodHit[0] - amountPosition), Math.abs(foodHit[1] - amountPosition))))
                     .orElse(hit);
         }
-        Food food = names.get(hit[2]).getValue();
+        Food food = current.names().get(hit[2]).getValue();
         boolean cooked = Arrays.stream(normalise(lower).split(" ")).anyMatch(COOKED_WORDS::contains);
-        if (cooked && food.cookedKey() != null && byKey.containsKey(food.cookedKey()))
-            food = byKey.get(food.cookedKey());
+        if (cooked && food.cookedKey() != null && current.byKey().containsKey(food.cookedKey()))
+            food = current.byKey().get(food.cookedKey());
 
         Double grams = bracketGrams != null
                 ? bracketGrams
@@ -167,6 +252,7 @@ public class NutritionService {
     private record Amount(double value, String unit, int start) {
         boolean massUnit() {
             return unit != null
+                    && !unit.startsWith("gla")
                     && (unit.startsWith("k") || unit.startsWith("g") || unit.startsWith("m") || unit.startsWith("l"));
         }
 
@@ -179,6 +265,9 @@ public class NutritionService {
                 Double piece = food.units().get("piece");
                 return piece == null ? null : value * piece;
             }
+            if (unit.startsWith("can")) return value * food.units().getOrDefault("can", 330.0);
+            if (unit.startsWith("bottle")) return value * food.units().getOrDefault("bottle", 500.0);
+            if (unit.startsWith("glass")) return value * food.units().getOrDefault("glass", 250.0);
             if (unit.startsWith("kg")) return value * 1000;
             if (unit.startsWith("g")) return value;
             if (unit.startsWith("m")) return value; // ml ≈ g
@@ -217,7 +306,7 @@ public class NutritionService {
     }
 
     /** Matches food names as whole words; returns [start, end, index into names] without overlaps. */
-    private List<int[]> findFoods(String normalised) {
+    private static List<int[]> findFoods(String normalised, List<Map.Entry<String, Food>> names) {
         String padded = " " + normalised + " ";
         List<int[]> hits = new ArrayList<>();
         boolean[] used = new boolean[padded.length()];
@@ -250,8 +339,9 @@ public class NutritionService {
 
     /** Lower case, letters only, single spaces, words singular ("berries" → "berry", "eggs" → "egg"). */
     static String normalise(String text) {
-        String[] words =
-                text.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", " ").trim().split(" ");
+        String plain = Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ı', 'i'), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        String[] words = plain.replaceAll("[^a-z]+", " ").trim().split(" ");
         StringBuilder out = new StringBuilder();
         for (String word : words) {
             if (word.isEmpty()) continue;
@@ -307,38 +397,66 @@ public class NutritionService {
         return Math.round(value * 10) / 10.0;
     }
 
-    private void load() {
+    /** The foods of {@code nutrition/foods.csv}: key;names;kcal;protein;carbs;fat;units;cooked key;category. */
+    public static List<Food> readCsv() {
+        List<Food> foods = new ArrayList<>();
         try (var reader = new BufferedReader(new InputStreamReader(
                 new ClassPathResource("nutrition/foods.csv").getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] columns = line.split(";", -1);
-                Map<String, Double> units = new HashMap<>();
-                if (columns.length > 6 && !columns[6].isBlank()) {
-                    for (String unitEntry : columns[6].split("\\|")) {
-                        String[] unitAndGrams = unitEntry.split("=");
-                        units.put(unitAndGrams[0].trim(), Double.parseDouble(unitAndGrams[1].trim()));
-                    }
-                }
-                String[] aliases = columns[1].split("\\|");
-                Food food = new Food(
+                foods.add(food(
                         columns[0].trim(),
-                        capitalise(aliases[0].trim()),
+                        columns[1],
                         Double.parseDouble(columns[2]),
                         Double.parseDouble(columns[3]),
                         Double.parseDouble(columns[4]),
                         Double.parseDouble(columns[5]),
-                        units,
-                        columns.length > 7 && !columns[7].isBlank() ? columns[7].trim() : null);
-                byKey.put(food.key(), food);
-                for (String alias : aliases) names.add(Map.entry(normalise(alias), food));
+                        columns.length > 6 ? columns[6] : "",
+                        columns.length > 7 ? columns[7] : "",
+                        columns.length > 8 ? columns[8] : ""));
             }
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        names.sort((first, second) ->
-                Integer.compare(second.getKey().length(), first.getKey().length()));
+        return foods;
+    }
+
+    /** A food from its stored form: names "|" separated (display name first), units like "piece=120|cup=150". */
+    public static Food food(
+            String key,
+            String names,
+            double kcal,
+            double protein,
+            double carbs,
+            double fat,
+            String units,
+            String cookedKey,
+            String category) {
+        Map<String, Double> unitGrams = new LinkedHashMap<>();
+        if (units != null && !units.isBlank()) {
+            for (String unitEntry : units.split("\\|")) {
+                String[] unitAndGrams = unitEntry.split("=");
+                if (unitAndGrams.length == 2)
+                    unitGrams.put(unitAndGrams[0].trim(), Double.parseDouble(unitAndGrams[1].trim()));
+            }
+        }
+        List<String> aliases = Arrays.stream(names.split("\\|"))
+                .map(String::trim)
+                .filter(alias -> !alias.isEmpty())
+                .toList();
+        return new Food(
+                key,
+                capitalise(aliases.isEmpty() ? key : aliases.get(0)),
+                aliases,
+                kcal,
+                protein,
+                carbs,
+                fat,
+                Map.copyOf(unitGrams),
+                cookedKey == null || cookedKey.isBlank() ? null : cookedKey.trim(),
+                category == null || category.isBlank() ? "Other" : category.trim());
     }
 
     private static String capitalise(String text) {

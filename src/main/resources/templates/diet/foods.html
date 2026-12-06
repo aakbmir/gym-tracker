@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Food List')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="main">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <header class="page-head">
+            <div>
+                <p class="eyebrow">Diet</p>
+                <h1>Food List</h1>
+                <p class="muted" th:text="${#numbers.formatInteger(foodCount, 1, 'COMMA')} + ' foods the calorie calculator knows (table food_master), values per 100 g.'">4,300 foods</p>
+            </div>
+        </header>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Not found yet</h2>
+                <span class="muted small" th:text="${missing.size()} + (${missing.size() == 1} ? ' food' : ' foods')"></span>
+            </div>
+            <p class="muted small" th:if="${missing.isEmpty()}">Nothing here. When you add a food on Diet Today or Diet Plan that isn't in the list, it shows up here so you can look up its calories and add it.</p>
+            <table class="table stack" th:unless="${missing.isEmpty()}">
+                <thead><tr><th>Food</th><th>Written as</th><th>Times</th><th>Last seen</th><th class="right">Actions</th></tr></thead>
+                <tbody>
+                <th:block th:each="m : ${missing}">
+                    <tr>
+                        <td class="cell-title"><b th:text="${m.name}">dragonfruit stew</b></td>
+                        <td data-label="Written as" th:text="${m.lastText}"></td>
+                        <td data-label="Times" th:text="${m.timesSearched}"></td>
+                        <td data-label="Last seen" th:text="${#temporals.format(m.lastSeen, 'd MMM yyyy')}"></td>
+                        <td class="right actions">
+                            <button class="btn small primary" type="button" th:data-toggle="'add-' + ${m.id}">Add to list</button>
+                            <form method="post" th:action="@{/diet/foods/missing/{id}/delete(id=${m.id})}"
+                                  th:data-confirm="'Remove ' + ${m.name} + ' from this list?'">
+                                <button class="btn small danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:id="'add-' + ${m.id}" class="edit-row" th:classappend="${addId == m.id} ? '' : 'hidden'">
+                        <td colspan="5">
+                            <form method="post" th:action="@{/diet/foods}" class="form-row">
+                                <input type="hidden" name="missingId" th:value="${m.id}">
+                                <th:block th:replace="~{:: food-fields(${m.name})}"></th:block>
+                            </form>
+                        </td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <h2>Search the list</h2>
+            <form method="get" th:action="@{/diet/foods}" class="form-row">
+                <label class="grow">Food<input name="q" th:value="${q}" placeholder="e.g. lamb chops, big mac, karak" data-food-search autocomplete="off"></label>
+                <button class="btn" type="submit">Search</button>
+            </form>
+            <p class="muted small" th:if="${!q.isEmpty() and results.isEmpty()}" th:text="'Nothing matches “' + ${q} + '”. Add it below.'"></p>
+            <div class="table-wrap" th:unless="${results.isEmpty()}">
+                <table class="table stack">
+                    <thead><tr><th>Food</th><th>Category</th><th>kcal / 100 g</th><th>P</th><th>C</th><th>F</th><th>One serving</th></tr></thead>
+                    <tbody>
+                    <tr th:each="f : ${results}">
+                        <td class="cell-title"><b th:text="${f.name}"></b>
+                            <div class="muted small" th:if="${f.aliases.size() > 1}" th:text="'Also: ' + ${#strings.listJoin(f.aliases.subList(1, f.aliases.size() > 6 ? 6 : f.aliases.size()), ', ')}"></div></td>
+                        <td data-label="Category" th:text="${f.category}"></td>
+                        <td data-label="kcal / 100 g" th:text="${#numbers.formatDecimal(f.kcal, 1, 0)}"></td>
+                        <td data-label="Protein" th:text="${@fmt.num(f.protein)} + ' g'"></td>
+                        <td data-label="Carbs" th:text="${@fmt.num(f.carbs)} + ' g'"></td>
+                        <td data-label="Fat" th:text="${@fmt.num(f.fat)} + ' g'"></td>
+                        <td data-label="One serving" th:text="${f.serving() == null} ? '—' : ${#numbers.formatDecimal(f.serving(), 1, 0)} + ' g = ' + ${#numbers.formatDecimal(f.kcal * f.serving() / 100, 1, 0)} + ' kcal'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Add a food</h2>
+            <form method="post" th:action="@{/diet/foods}" class="form-row">
+                <th:block th:replace="~{:: food-fields('')}"></th:block>
+            </form>
+        </section>
+
+        <datalist id="food-categories"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
+
+        <th:block th:if="${false}"><th:block th:fragment="food-fields(name)">
+            <label class="grow">Names<input name="names" required th:value="${name}" placeholder="Name, other names separated by commas"></label>
+            <label>Category<input name="category" list="food-categories" placeholder="My foods"></label>
+            <label class="narrow">Values for<select name="per">
+                <option value="per100">100 g</option>
+                <option value="serving">1 serving</option>
+            </select></label>
+            <label class="narrow">kcal<input name="kcal" type="number" min="0" step="0.1" required></label>
+            <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1"></label>
+            <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1"></label>
+            <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1"></label>
+            <label class="narrow">1 serving = g<input name="serving" type="number" min="0" step="1" placeholder="optional"></label>
+            <button class="btn primary" type="submit">Add</button>
+        </th:block></th:block>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
