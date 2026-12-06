@@ -68,18 +68,28 @@
     });
   });
 
-  // Diet Today meals: "2/5 eaten" on each closed meal; the meal you just changed opens again after the reload.
-  var mealProgress = function (meal) {
-    var badge = meal.querySelector('[data-meal-progress]');
-    if (!badge) return;
-    var boxes = meal.querySelectorAll('.diet-check'), done = 0;
-    boxes.forEach(function (b) { if (b.checked) done++; });
-    badge.textContent = done + '/' + boxes.length + ' eaten';
-    badge.classList.toggle('done', boxes.length > 0 && done === boxes.length);
+  // Diet Today meals: eaten / planned calories, protein, carbs and fat on each meal (ticked foods + foods added
+  // today); the meal you just changed opens again after the reload.
+  var mealTotals = function (meal) {
+    var nums = meal.querySelector('[data-meal-nums]');
+    if (!nums) return;
+    var eaten = { kcal: 0, p: 0, c: 0, f: 0 }, plan = { kcal: 0, p: 0, c: 0, f: 0 };
+    var add = function (totals, el, prefix) {
+      Object.keys(totals).forEach(function (k) { totals[k] += parseFloat(el.getAttribute(prefix + k)) || 0; });
+    };
+    meal.querySelectorAll('.diet-check').forEach(function (b) {
+      add(plan, b, 'data-plan-');
+      if (b.checked) add(eaten, b, 'data-');
+    });
+    meal.querySelectorAll('[data-extra]').forEach(function (e) { add(eaten, e, 'data-'); });
+    Object.keys(eaten).forEach(function (k) {
+      nums.querySelector('[data-eaten="' + k + '"]').textContent = Math.round(eaten[k]);
+      nums.querySelector('[data-plan="' + k + '"]').textContent = '/ ' + Math.round(plan[k]) + (k === 'kcal' ? ' kcal' : ' g');
+    });
   };
   document.querySelectorAll('details.meal').forEach(function (meal) {
-    mealProgress(meal);
-    meal.querySelectorAll('.diet-check').forEach(function (b) { b.addEventListener('change', function () { mealProgress(meal); }); });
+    mealTotals(meal);
+    meal.querySelectorAll('.diet-check').forEach(function (b) { b.addEventListener('change', function () { mealTotals(meal); }); });
     meal.querySelectorAll('form').forEach(function (f) {
       f.addEventListener('submit', function () { try { sessionStorage.setItem('openMeal', meal.id); } catch (e) {} });
     });

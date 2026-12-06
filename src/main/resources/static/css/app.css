@@ -535,16 +535,16 @@ code.light { background: #f3f4f6; }
 
 /* Diet Today: meals open and close; all closed when the page loads */
 .meal-grid { align-items: start; }
-.meal-summary { align-items: center; cursor: pointer; list-style: none; user-select: none; margin-bottom: 0; }
+.meal-summary { display: block; cursor: pointer; list-style: none; user-select: none; }
 .meal-summary::-webkit-details-marker { display: none; }
-.meal[open] > .meal-summary { margin-bottom: 14px; }
-.meal-summary-side { display: flex; align-items: center; gap: 10px; }
+.meal[open] > .meal-summary { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line, #e5e7eb); }
+.meal-summary-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.meal-summary h2 { margin: 0; min-width: 0; }
+.meal-summary h2 > span:first-child, .meal-head-time { white-space: nowrap; }
+.meal-head-time { display: inline-block; }
 .meal-summary .chevron { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; transition: transform .15s; flex-shrink: 0; }
 .meal[open] > .meal-summary .chevron { transform: rotate(90deg); }
-.meal-progress { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; color: var(--muted); white-space: nowrap; }
-.meal-progress.done { background: #dcfce7; color: #15803d; }
-.meal-summary h2 { margin: 0; }
-.meal-summary-side > span, .meal-head-time { white-space: nowrap; }
-.meal-summary h2 { min-width: 0; flex: 1; }
-.meal-head-time { display: inline-block; }
-.meal-summary h2 > span:first-child { white-space: nowrap; }
+.meal-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.meal-nums > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.meal-nums b { font-size: 18px; line-height: 1.2; }
+.meal-nums .muted { font-size: 12px; white-space: nowrap; }

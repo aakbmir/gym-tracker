@@ -45,21 +45,25 @@
 
         <div class="meal-grid">
             <details class="card meal" th:each="m, ms : ${meals}" th:id="'meal-' + ${ms.index}">
-                <summary class="card-head meal-summary">
-                    <h2><span th:text="${m.key}">Breakfast</span><span class="meal-head-time" th:unless="${#strings.isEmpty(m.value[0].mealTime)}" th:text="'(' + ${m.value[0].mealTime} + ')'"></span></h2>
-                    <span class="meal-summary-side">
-                        <span class="meal-progress" data-meal-progress></span>
-                        <span class="muted small" th:text="${#aggregates.sum(m.value.![calories])} + ' kcal planned'"></span>
+                <summary class="meal-summary">
+                    <div class="meal-summary-top">
+                        <h2><span th:text="${m.key}">Breakfast</span><span class="meal-head-time" th:unless="${#strings.isEmpty(m.value[0].mealTime)}" th:text="'(' + ${m.value[0].mealTime} + ')'"></span></h2>
                         <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-                    </span>
+                    </div>
+                    <div class="meal-nums" data-meal-nums>
+                        <div><span class="stat-label">Calories</span><b data-eaten="kcal">0</b><span class="muted" data-plan="kcal">/ 0 kcal</span></div>
+                        <div><span class="stat-label">Protein</span><b data-eaten="p">0</b><span class="muted" data-plan="p">/ 0 g</span></div>
+                        <div><span class="stat-label">Carbs</span><b data-eaten="c">0</b><span class="muted" data-plan="c">/ 0 g</span></div>
+                        <div><span class="stat-label">Fat</span><b data-eaten="f">0</b><span class="muted" data-plan="f">/ 0 g</span></div>
+                    </div>
                 </summary>
                 <th:block th:each="i : ${m.value}" th:with="fs=${foods.get(i.id)}">
                     <p class="item-title" th:if="${fs.size() > 1}" th:text="${i.food}">Eggs, spinach, oats &amp; whey</p>
                     <th:block th:each="f : ${fs}" th:with="log=${dietDay.logged(f)}, changed=${dietDay.isChanged(f)}">
                         <div class="food-row">
                             <label class="food" th:classappend="${log != null} ? 'taken'">
-                                <input type="checkbox" class="diet-check" th:value="${i.id}" th:attr="data-component=${f.index}"
-                                       th:checked="${log != null}">
+                                <input type="checkbox" class="diet-check" th:value="${i.id}" th:checked="${log != null}"
+                                       th:attr="data-component=${f.index}, data-plan-kcal=${f.calories}, data-plan-p=${f.protein}, data-plan-c=${f.carbs}, data-plan-f=${f.fat}, data-kcal=${changed} ? ${log.calories()} : ${f.calories}, data-p=${changed} ? ${log.protein()} : ${f.protein}, data-c=${changed} ? ${log.carbs()} : ${f.carbs}, data-f=${changed} ? ${log.fat()} : ${f.fat}">
                                 <span class="food-name">
                                     <b th:text="${changed} ? ${f.label} + ' · ' + ${log.quantity()} : (${fs.size() > 1} ? ${f.quantity} : ${f.label})">3 eggs (150 g)</b>
                                     <small class="muted" th:if="${fs.size() == 1 and !changed}" th:text="${f.quantity}">60 g</small>
@@ -90,7 +94,7 @@
                 </th:block>
 
                 <div class="food-row" th:each="e : ${dietDay.extrasFor(m.key)}">
-                    <div class="food taken added">
+                    <div class="food taken added" data-extra th:attr="data-kcal=${e.calories()}, data-p=${e.protein()}, data-c=${e.carbs()}, data-f=${e.fat()}">
                         <span class="added-mark" title="Added today">+</span>
                         <span class="food-name"><b th:text="${e.food()}">Greek yogurt</b>
                             <small class="muted" th:text="${#strings.isEmpty(e.quantity()) ? 'Added today' : e.quantity() + ' · added today'}"></small>
