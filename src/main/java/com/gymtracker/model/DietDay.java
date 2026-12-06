@@ -63,6 +63,13 @@ public record DietDay(
         return taken.keySet().stream().anyMatch(key -> key.startsWith(itemId + ":"));
     }
 
+    /** Food added on the day under a meal that is not in the plan (any more). */
+    public List<DietLogEntry> extrasOutside(java.util.Collection<String> planMeals) {
+        return extras.stream()
+                .filter(extra -> !planMeals.contains(extra.meal()))
+                .toList();
+    }
+
     public List<DietLogEntry> extrasFor(String meal) {
         return extras.stream().filter(extra -> extra.meal().equals(meal)).toList();
     }

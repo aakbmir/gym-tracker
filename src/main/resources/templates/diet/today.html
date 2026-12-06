@@ -10,7 +10,7 @@
             <div>
                 <p class="eyebrow" th:text="${date == today} ? 'Today' : ${@fmt.ago(date)}">Today</p>
                 <h1 th:text="${@fmt.date(date)}">Diet</h1>
-                <p class="muted">Tick each food as you eat it — ✎ changes the amount for today, “+ Add food” adds anything else. Totals update instantly. Swim day? Add ~200 kcal of carbs below (e.g. +55 g dry rice).</p>
+                <p class="muted">Tick each food as you eat it — ✎ changes the amount for today, “+ Add food to this meal” adds anything else. Totals update instantly. Swim day? Add ~200 kcal of carbs to a meal (e.g. +55 g dry rice).</p>
             </div>
             <div class="btn-group">
                 <a class="btn ghost" th:href="@{/diet(date=${date.minusDays(1)})}">‹</a>
@@ -119,11 +119,12 @@
             </section>
         </div>
 
-        <section class="card">
-            <h2>Other food today</h2>
-            <p class="muted small">Something outside your meals — a drink, a snack, eating out. To add to a meal, use “+ Add food” in that meal.</p>
+        <th:block th:with="others=${dietDay.extrasOutside(meals.keySet())}">
+        <section class="card" th:unless="${others.isEmpty()}">
+            <h2>Other food</h2>
+            <p class="muted small">Logged under a meal that is no longer in your plan. It still counts in today's total.</p>
             <ul class="plain eaten">
-                <li th:each="e : ${dietDay.extras()}" th:unless="${meals.containsKey(e.meal())}">
+                <li th:each="e : ${others}">
                     <span><span class="muted small" th:text="${e.meal()}"></span> <b th:text="${e.food()}"></b> <span class="muted small" th:text="${e.quantity()}"></span></span>
                     <span class="actions"><span th:text="${e.calories()} + ' kcal'"></span>
                         <form method="post" th:action="@{/diet/extra/delete}">
@@ -133,23 +134,8 @@
                         </form></span>
                 </li>
             </ul>
-            <form method="post" th:action="@{/diet/extra}" class="form-row" data-estimate-form>
-                <input type="hidden" name="date" th:value="${date}">
-                <label>When<input name="meal" list="meal-list" placeholder="Snack"></label>
-                <label class="grow">Food<input name="food" required placeholder="e.g. Greek yogurt"></label>
-                <label class="grow">Quantity<input name="quantity" placeholder="e.g. 200 g, 2 slices, 1 scoop"></label>
-                <div class="estimate" data-estimate><span class="muted">Type a food and amount — calories are worked out for you.</span></div>
-                <label class="inline manual-toggle"><input type="checkbox" name="manual" value="true" data-manual-toggle> Enter calories myself</label>
-                <div class="manual-fields hidden">
-                    <label class="narrow">kcal<input name="calories" type="number" min="0" value="0"></label>
-                    <label class="narrow">Protein g<input name="protein" type="number" min="0" step="0.1" value="0"></label>
-                    <label class="narrow">Carbs g<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
-                    <label class="narrow">Fat g<input name="fat" type="number" min="0" step="0.1" value="0"></label>
-                </div>
-                <button class="btn primary" type="submit">Add</button>
-            </form>
-            <datalist id="meal-list"><option th:each="m : ${meals}" th:value="${m.key}"></option><option>Snack</option></datalist>
         </section>
+        </th:block>
         <p class="muted small"><a th:href="@{/diet/history}">See daily totals in Diet History →</a> · <a th:href="@{/diet/plan}">Edit the diet plan →</a></p>
     </main>
 </div>
