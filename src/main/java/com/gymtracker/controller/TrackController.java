@@ -61,6 +61,7 @@ public class TrackController {
             last.put(bodyPart, service.lastSessions(bodyPart));
         }
         model.addAttribute("selectedParts", selected);
+        model.addAttribute("recent", TodayWorkoutController.recent(service, selected, today));
         model.addAttribute("toggleLinks", toggleLinks);
         model.addAttribute("exercisesByPart", exercises);
         model.addAttribute("lastByPart", last);

@@ -548,3 +548,22 @@ code.light { background: #f3f4f6; }
 .meal-nums > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .meal-nums b { font-size: 18px; line-height: 1.2; }
 .meal-nums .muted { font-size: 12px; white-space: nowrap; }
+
+/* "Last 3 times" box on Today's Workout and Track Workout */
+.recent { padding: 14px 18px; }
+.recent-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.recent-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.recent-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.recent-tab .part-badge { width: 22px; height: 22px; font-size: 10px; }
+.recent-tab .chevron { width: 14px; height: 14px; fill: none; stroke: var(--muted); stroke-width: 2; transition: transform .15s; }
+.recent-tab[aria-expanded="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, white); }
+.recent-tab[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.recent-panel { margin-top: 12px; }
+.recent-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.recent-col { background: #f8fafc; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.recent-date { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.recent-ex { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px solid var(--line); }
+.recent-ex:first-of-type { border-top: 0; }
+.recent-name { font-weight: 600; }
+.recent-sets { color: var(--muted); font-size: 12px; }
+@media (max-width: 760px) { .recent-cols { grid-template-columns: 1fr; } }

@@ -1,8 +1,10 @@
 package com.gymtracker.controller;
 
 import com.gymtracker.model.BodyPart;
+import com.gymtracker.model.PartSession;
 import com.gymtracker.model.PlannedExercise;
 import com.gymtracker.service.WorkoutPlanService;
+import com.gymtracker.service.WorkoutService;
 import java.time.LocalDate;
 import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,9 +19,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class TodayWorkoutController {
 
     private final WorkoutPlanService plans;
+    private final WorkoutService workouts;
 
-    public TodayWorkoutController(WorkoutPlanService plans) {
+    public TodayWorkoutController(WorkoutPlanService plans, WorkoutService workouts) {
         this.plans = plans;
+        this.workouts = workouts;
     }
 
     @GetMapping
@@ -36,6 +40,7 @@ public class TodayWorkoutController {
         model.addAttribute(
                 "planPartSlugs",
                 String.join(",", plan.keySet().stream().map(BodyPart::getSlug).toList()));
+        model.addAttribute("recent", recent(workouts, plan.keySet(), day));
         model.addAttribute("doneCount", progress[0]);
         model.addAttribute("totalCount", progress[1]);
         return "today";
@@ -86,6 +91,13 @@ public class TodayWorkoutController {
         plans.clear(date);
         redirect.addFlashAttribute("flash", "Cleared the workout. Your logged sets are kept.");
         return "redirect:/workout/log";
+    }
+
+    /** The last 3 times each body part was trained before {@code day}, for the "Last 3 times" box. */
+    static Map<BodyPart, List<PartSession>> recent(WorkoutService workouts, Collection<BodyPart> parts, LocalDate day) {
+        Map<BodyPart, List<PartSession>> out = new LinkedHashMap<>();
+        parts.forEach(part -> out.put(part, workouts.recentSessions(part, day, 3)));
+        return out;
     }
 
     private static String redirect(LocalDate date) {

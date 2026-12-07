@@ -99,6 +99,19 @@
     if (reopen) { sessionStorage.removeItem('openMeal'); var m = document.getElementById(reopen); if (m) m.open = true; }
   } catch (e) {}
 
+  // "Last 3 times": a body-part button shows its panel (one at a time); tapping it again hides it.
+  document.querySelectorAll('.recent-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var box = tab.closest('.recent'), open = tab.getAttribute('aria-expanded') !== 'true';
+      box.querySelectorAll('.recent-tab').forEach(function (t) { t.setAttribute('aria-expanded', 'false'); });
+      box.querySelectorAll('.recent-panel').forEach(function (p) { p.classList.add('hidden'); });
+      if (open) {
+        tab.setAttribute('aria-expanded', 'true');
+        document.getElementById('recent-' + tab.dataset.recent).classList.remove('hidden');
+      }
+    });
+  });
+
   // Diet tick boxes: save instantly and update totals.
   var summary = document.getElementById('diet-summary');
   document.querySelectorAll('.diet-check').forEach(function (box) {

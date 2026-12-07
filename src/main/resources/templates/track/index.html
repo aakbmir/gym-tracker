@@ -35,6 +35,7 @@
             <span class="btn primary">Continue →</span>
         </a>
 
+        <section th:replace="~{fragments/recent :: recent(${recent})}"></section>
         <form th:unless="${selectedParts.isEmpty()}" method="post" th:action="@{/workout/today/choose}" id="choose-form">
             <input type="hidden" name="date" th:value="${today}">
             <input type="hidden" name="parts" th:each="p : ${selectedParts}" th:value="${p.slug}">

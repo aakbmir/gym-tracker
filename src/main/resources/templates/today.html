@@ -29,6 +29,7 @@
         </th:block>
 
         <th:block th:unless="${plan.isEmpty()}">
+            <section th:replace="~{fragments/recent :: recent(${recent})}"></section>
             <section class="card summary" id="today-workout" th:data-date="${date}">
                 <div>
                     <span class="stat-label">Progress</span>

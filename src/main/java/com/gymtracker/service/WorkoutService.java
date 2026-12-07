@@ -89,6 +89,32 @@ public class WorkoutService {
         return out;
     }
 
+    /**
+     * The last {@code count} days this body part was trained before {@code before}, newest first, each with every
+     * exercise of the part done that day and its sets.
+     */
+    public List<PartSession> recentSessions(BodyPart part, LocalDate before, int count) {
+        Map<LocalDate, Map<Integer, List<SetEntry>>> byDate = new LinkedHashMap<>();
+        sets.findForBodyPart(part).stream()
+                .filter(set -> set.getWorkoutDate().isBefore(before))
+                .sorted(Comparator.comparing(SetEntryEntity::getWorkoutDate)
+                        .reversed()
+                        .thenComparingInt(set -> set.getExercise().getPosition())
+                        .thenComparingInt(set -> set.getExercise().getId())
+                        .thenComparingInt(SetEntryEntity::getSetNumber))
+                .forEach(set -> byDate.computeIfAbsent(set.getWorkoutDate(), date -> new LinkedHashMap<>())
+                        .computeIfAbsent(set.getExercise().getId(), id -> new ArrayList<>())
+                        .add(set.toRecord()));
+        return byDate.entrySet().stream()
+                .limit(count)
+                .map(day -> new PartSession(
+                        day.getKey(),
+                        day.getValue().values().stream()
+                                .map(list -> new WorkoutSession(day.getKey(), list))
+                                .toList()))
+                .toList();
+    }
+
     /** Replaces whatever was logged for this exercise on that date. */
     @Transactional
     public void logSession(BodyPart part, int exerciseId, LocalDate date, List<SetInput> input, String notes) {

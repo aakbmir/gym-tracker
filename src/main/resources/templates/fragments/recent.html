@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- "Last 3 times": a button per body part; tapping one shows the last 3 days that part was trained, one column a day. -->
+<section class="card recent" th:fragment="recent(recent)" th:unless="${recent.isEmpty()}">
+    <div class="recent-head">
+        <span class="stat-label">Last 3 times</span>
+        <div class="recent-tabs">
+            <button type="button" class="recent-tab" th:each="r : ${recent}" th:style="'--c:' + ${r.key.color}"
+                    th:attr="data-recent=${r.key.slug}" aria-expanded="false">
+                <span class="part-badge" th:text="${r.key.initials}">C</span><span th:text="${r.key.displayName}">Chest</span>
+                <svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+        </div>
+    </div>
+    <div class="recent-panel hidden" th:each="r : ${recent}" th:id="'recent-' + ${r.key.slug}">
+        <p class="muted small" th:if="${r.value.isEmpty()}" th:text="'No ' + ${r.key.displayName} + ' workouts logged yet.'">No Chest workouts logged yet.</p>
+        <div class="recent-cols">
+            <div class="recent-col" th:each="s : ${r.value}">
+                <div class="recent-date"><b th:text="${@fmt.dayDate(s.date())}">Mon 30 Nov</b>
+                    <span class="muted" th:text="${@fmt.ago(s.date())}">7 days ago</span></div>
+                <div class="recent-ex" th:each="e : ${s.exercises()}">
+                    <span class="recent-name" th:text="${e.exerciseName()}">Bench press</span>
+                    <span class="recent-sets" th:text="${e.setsText()}">60 kg: 10, 10 · 65 kg: 8</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>
