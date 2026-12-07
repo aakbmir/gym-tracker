@@ -5,8 +5,8 @@ import java.time.LocalDateTime;
 import lombok.*;
 
 /**
- * One food the calorie calculator knows (table food_master), values per 100 g. Seeded from {@code nutrition/foods.csv};
- * foods added in the app have source "user".
+ * One food the calorie calculator knows (table food_master), values per 100 g. Foods added in the app have source
+ * "user".
  */
 @Entity
 @Table(

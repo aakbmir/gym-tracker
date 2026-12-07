@@ -1,9 +1,0 @@
-# Copy this file to config/application.properties (same folder) and fill in your values.
-# The app reads it automatically when started from the project folder (IntelliJ, ./run.sh, java -jar).
-# config/application.properties is git-ignored: your password never goes to GitHub.
-
-DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require
-DB_USERNAME=<user>
-DB_PASSWORD=<password>
-# The tables go in schema "gym" (default). Only set DB_SCHEMA to use another name.
-#DB_SCHEMA=gym

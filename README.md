@@ -2,16 +2,23 @@
 
 A personal workout and diet tracker: a Spring Boot + Thymeleaf web app backed by **PostgreSQL**.
 
-## Run it
+## Run it locally (IntelliJ, profile `local`)
 
-Requires Java 21+ (Maven is downloaded automatically by the wrapper).
+Requires Java 21+.
 
-```bash
-./run.sh          # macOS / Linux
-run.cmd           # Windows
-```
+1. Create `src/main/resources/application-local.properties` (git-ignored, never commit it) with your database:
 
-Then open **http://localhost:8080**. Use `PORT=9090 ./run.sh` for another port.
+   ```properties
+   spring.datasource.url=jdbc:postgresql://<host>/<database>?sslmode=require
+   spring.datasource.username=<user>
+   spring.datasource.password=<password>
+   ```
+
+2. In IntelliJ: Run → Edit Configurations → *GymTrackerApplication* → **Active profiles**: `local`.
+3. Run it and open **http://localhost:8080**. There is no login page locally (no `GYMTRACKER_PASSWORD`).
+
+This connects to the real database, so whatever you tick, add or delete locally changes your real data.
+From the command line (Windows): `mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local`.
 
 From Claude Code, just say **"run the gym tracker"** (or `/run`) — the project skill in
 `.claude/skills/run-gym-tracker` tells Claude how to start it.
@@ -30,13 +37,11 @@ PostgreSQL only. These are required (the app does not start without them; a miss
 | `DB_USERNAME`, `DB_PASSWORD` | the database user |
 | `DB_SCHEMA` | optional, default `gym` |
 
-Set these as environment variables (Render) or, on your computer, in `config/application.properties`
-(copy `config/application.properties.example`; the file is git-ignored, so the password stays off GitHub).
+Set these as environment variables (Render); locally the `local` profile sets them (see *Run it locally*).
 
 All tables live in their own schema, `gym` (change it with `DB_SCHEMA`), so the database can be shared with another app.
 Hibernate creates missing tables and columns from the entity classes at start-up (`ddl-auto=update`; it never drops anything).
-`src/main/resources/data.sql` then adds the lean-bulk exercise library (with the leg-day warm-ups and stretches) and diet
-plan, but only to empty tables, so existing data is never touched.
+The app adds no starter data: everything (exercises, diet plan, foods) lives in the tables.
 
 | Table | Holds |
 |---|---|
@@ -45,6 +50,8 @@ plan, but only to empty tables, so existing data is never touched.
 | `workout_plan` | Exercises picked for a day's workout, with a done tick |
 | `diet_items` / `diet_log` | Diet plan and what was eaten per day (off-plan food has no plan item) |
 | `weigh_in` | One body-weight reading per week |
+| `food_master` | The foods the calorie calculator knows (per 100 g) |
+| `excluded_foods` | Foods you ate that weren't found in `food_master`, to add later |
 
 ## Deploy to Render
 
@@ -61,17 +68,16 @@ The repo has a `Dockerfile` and a `render.yaml` Blueprint. When hosted, the app 
 **3.** Click **Apply**. The first build takes a few minutes. Your site is at `https://gym-tracker-xxxx.onrender.com`.
 
 Every push to `main` redeploys. The free instance sleeps after 15 minutes idle, so the first visit after a break takes about a minute.
-On a fresh database the app starts with the starter exercise library and diet plan (`data.sql`).
 To change the database later: service → **Environment** → edit the `DB_*` values → **Save, rebuild, and deploy**.
 
-Login settings work locally too: `GYMTRACKER_PASSWORD=... ./run.sh`. Without a password the app stays open, which is fine on your own computer.
+Without `GYMTRACKER_PASSWORD` (as when running locally) the app has no login page.
 
 ## Features
 
 - **Diet History** (Diet & Weight → Diet History): total kcal and macros you ate each day vs the plan — bar chart with the plan line, averages, days on plan (±10%), week-by-week and day-by-day tables (calories with % of plan, protein, carbs, fat; tap a date to open it); 7 / 30 / 90 days / all.
 - **Diet Today, food by food**: each meal lists its foods separately ("3 eggs (150 g)", "Oats 50 g", "Whey 1 scoop") — tick the ones you ate, use ✎ to change the amount just for that day (e.g. 2 eggs; recalculated, plan untouched), and "+ Add food to this meal" for anything else.
 - **Automatic calories**: on Diet Plan and Diet Today you type the food and quantity ("Chicken breast 200 g", "3 eggs", "whey 1 scoop, oats 50 g") and kcal, protein, carbs and fat are worked out from the `food_master` table (about 4,300 foods, per 100 g, raw/dry unless you write "cooked"): ingredients, fruit and vegetables (Indian ones too), Indian, British, American, Turkish, Bosnian and Middle Eastern dishes, kebabs, shawarma, fast-food chains (McDonald's, KFC, Burger King, Al Baik, …), pizza and drinks by size, coffee, ice cream and sweets. A dish name alone counts as one usual serving; "1 plate", "1 can", "1 glass" work too. The food box suggests foods from the list as you type.
-- **Food List** (Diet & Weight → Food List): search `food_master` and add your own foods (per 100 g or per serving). A food you eat that isn't in the list is noted in `excluded_foods` and shown under *Not found yet*, so you can look up its calories later and add it with one click. `food_master` is seeded at startup from `src/main/resources/nutrition/foods.csv`: keys not in the table yet are added, rows already there are never overwritten.
+- **Food List** (Diet & Weight → Food List): search `food_master` and add your own foods (per 100 g or per serving). A food you eat that isn't in the list is noted in `excluded_foods` and shown under *Not found yet*, so you can look up its calories later and add it with one click.
 - **Today's Workout** (open it from the dashboard, or with *Open workout* on any calendar day): it lists every exercise you picked for that day **and every exercise you logged sets for** (shown as done), so a workout you logged straight from Track Workout is there too. To add more, in Track Workout tick the exercises you'll do and press *Start workout*, then work through only those — tick each one done (logging sets ticks it automatically) and watch the progress bar.
 
 | Sidebar item | What it does |
@@ -100,9 +106,8 @@ src/main/java/com/gymtracker/
   config/       SecurityConfig (login)
   entity/       JPA entities (Lombok @Getter/@Setter/@Builder), one per table
   repository/   Spring Data JPA repositories
-src/main/resources/data.sql      starter exercise library and diet plan
 src/main/resources/templates/   Thymeleaf pages (fragments/layout.html holds the sidebar)
-src/main/resources/static/      app.css, app.js
+src/main/resources/static/      app.css, app.js, diet-chart.js, weight-chart.js
 ```
 
 Formatting: the code is formatted by [Spotless](https://github.com/diffplug/spotless) (Palantir Java Format).

@@ -11,16 +11,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The food_master table (the foods the calorie calculator knows) and the excluded_foods table (foods that were eaten but
- * not found, to be looked up later).
- * <p>
- * At startup every food of {@code nutrition/foods.csv} whose key is not in food_master yet is added; rows already there
- * are left as they are, so values changed in the database are kept. The calculator then uses the table.
+ * not found, to be looked up later). The calorie calculator uses the rows of food_master.
  */
 @Service
 public class FoodMasterService {
@@ -30,48 +26,16 @@ public class FoodMasterService {
     private final FoodMasterRepository foods;
     private final ExcludedFoodRepository excluded;
     private final NutritionService nutrition;
-    private final JdbcTemplate jdbc;
 
-    public FoodMasterService(
-            FoodMasterRepository foods,
-            ExcludedFoodRepository excluded,
-            NutritionService nutrition,
-            JdbcTemplate jdbc) {
+    public FoodMasterService(FoodMasterRepository foods, ExcludedFoodRepository excluded, NutritionService nutrition) {
         this.foods = foods;
         this.excluded = excluded;
         this.nutrition = nutrition;
-        this.jdbc = jdbc;
     }
 
+    /** At startup the calculator loads the foods of food_master. */
     @EventListener(ApplicationReadyEvent.class)
-    public void seedAndLoad() {
-        Set<String> existing = new HashSet<>(foods.findAllKeys());
-        List<NutritionService.Food> missing = NutritionService.readCsv().stream()
-                .filter(food -> !existing.contains(food.key()))
-                .toList();
-        if (!missing.isEmpty()) {
-            LocalDateTime now = LocalDateTime.now();
-            jdbc.batchUpdate(
-                    "insert into food_master (food_key, name, aliases, category, kcal, protein, carbs, fat, units,"
-                            + " cooked_key, source, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', ?)"
-                            + " on conflict (food_key) do nothing",
-                    missing,
-                    500,
-                    (statement, food) -> {
-                        statement.setString(1, food.key());
-                        statement.setString(2, food.name());
-                        statement.setString(3, String.join("|", food.aliases()));
-                        statement.setString(4, food.category());
-                        statement.setDouble(5, food.kcal());
-                        statement.setDouble(6, food.protein());
-                        statement.setDouble(7, food.carbs());
-                        statement.setDouble(8, food.fat());
-                        statement.setString(9, food.unitsText());
-                        statement.setString(10, food.cookedKey());
-                        statement.setObject(11, now);
-                    });
-            log.info("Added {} foods from foods.csv to food_master", missing.size());
-        }
+    public void load() {
         reload();
     }
 
@@ -94,10 +58,6 @@ public class FoodMasterService {
                 row.getUnits(),
                 row.getCookedKey(),
                 row.getCategory());
-    }
-
-    public long count() {
-        return foods.count();
     }
 
     /** Remembers the parts of a meal that could not be worked out, so they can be looked up later. */

@@ -41,10 +41,6 @@ public record DietDay(
         return (int) Math.min(100, Math.round(consumedCalories() * 100.0 / plannedCalories));
     }
 
-    public boolean isTaken(PlanFood food) {
-        return taken.containsKey(food.key());
-    }
-
     /** What was logged for this plan food (null if not ticked). */
     public DietLogEntry logged(PlanFood food) {
         return taken.get(food.key());
@@ -56,11 +52,6 @@ public record DietDay(
         return logEntry != null
                 && !logEntry.quantity().isBlank()
                 && !logEntry.quantity().equals(food.quantity());
-    }
-
-    /** True if any food of the plan item is ticked. */
-    public boolean isTaken(int itemId) {
-        return taken.keySet().stream().anyMatch(key -> key.startsWith(itemId + ":"));
     }
 
     /** Food added on the day under a meal that is not in the plan (any more). */

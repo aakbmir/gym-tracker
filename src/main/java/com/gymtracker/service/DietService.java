@@ -221,12 +221,6 @@ public class DietService {
                 plan.stream().mapToDouble(DietItem::fat).sum());
     }
 
-    /** Ticks or unticks the whole plan item (all its foods). */
-    @Transactional
-    public DietDay setTaken(LocalDate date, int itemId, boolean taken) {
-        return setFoodTaken(date, itemId, null, taken);
-    }
-
     /** Ticks or unticks one food of a plan item ({@code component} null = all of the item's foods). */
     @Transactional
     public DietDay setFoodTaken(LocalDate date, int itemId, Integer component, boolean taken) {
@@ -452,98 +446,6 @@ public class DietService {
         String words = NutritionService.foodWords(text);
         String food = capitalise(words.isEmpty() ? knownName : words);
         return new String[] {food, amount.isEmpty() && words.isEmpty() ? text.trim() : amount};
-    }
-
-    // ---------- moving an older plan to one food per row ----------
-
-    private static final Pattern TIMED_MEAL = Pattern.compile("^(\\d{1,2}:\\d{2})\\s*·\\s*(.+)$");
-    private static final Map<String, String[]> KNOWN_MEALS = Map.of(
-            "before training", new String[] {"Pre-workout", "5:50 – 6:30 am"},
-            "breakfast (post-training)", new String[] {"Post-workout", "7:30 – 8:00 am"},
-            "office snack", new String[] {"Office snack", "10:30 – 11:00 am"},
-            "lunch", new String[] {"Lunch", "1:00 – 2:00 pm"},
-            "snack", new String[] {"Snack", "4:00 – 5:00 pm"},
-            "dinner", new String[] {"Dinner", "7:00 – 9:00 pm"});
-
-    /** "07:45 · Breakfast (post-training)" → {"Post-workout", "7:30 – 8:00 am"}; null if the name has no time. */
-    static String[] mealAndTime(String meal) {
-        Matcher matcher = TIMED_MEAL.matcher(meal == null ? "" : meal.trim());
-        if (!matcher.matches()) return null;
-        String[] known = KNOWN_MEALS.get(matcher.group(2).trim().toLowerCase(Locale.ROOT));
-        return known != null ? known : new String[] {matcher.group(2).trim(), matcher.group(1)};
-    }
-
-    /**
-     * Plans made before each food had its own row: an item like "Eggs, spinach, oats &amp; whey" becomes one row per
-     * food (keeping the item's numbers), and "07:45 · Breakfast" becomes the meal "Post-workout" at "7:30 – 8:00 am".
-     * Ticks already logged move to the new rows. Does nothing on a plan that is already like that.
-     */
-    @Transactional
-    public int upgradePlan() {
-        int changed = 0;
-        Map<String, String> renamed = new LinkedHashMap<>();
-        int position = 1;
-        for (DietItemEntity item : items.findAllByOrderByPositionAscIdAsc()) {
-            String[] mealAndTime = mealAndTime(item.getMeal());
-            if (mealAndTime != null) {
-                renamed.put(item.getMeal(), mealAndTime[0]);
-                item.setMeal(mealAndTime[0]);
-                if (item.getMealTime() == null || item.getMealTime().isBlank()) item.setMealTime(mealAndTime[1]);
-                changed++;
-            }
-            List<PlanFood> foods = foods(item.toRecord());
-            if (foods.size() < 2) {
-                item.setPosition(position++);
-                continue;
-            }
-            List<DietItemEntity> rows = new ArrayList<>();
-            for (PlanFood food : foods) {
-                String[] foodAndAmount = foodAndAmount(food.quantity(), food.label());
-                rows.add(items.save(DietItemEntity.builder()
-                        .meal(item.getMeal())
-                        .mealTime(item.getMealTime())
-                        .food(foodAndAmount[0])
-                        .quantity(foodAndAmount[1])
-                        .calories(food.calories())
-                        .protein(food.protein())
-                        .carbs(food.carbs())
-                        .fat(food.fat())
-                        .position(position++)
-                        .build()));
-            }
-            for (DietLogEntity log : logs.findByItemId(item.getId())) {
-                if (log.getComponent() != null && log.getComponent() < rows.size()) {
-                    DietItemEntity row = rows.get(log.getComponent());
-                    // Eaten as planned stays "as planned" (the amount is now written without the food name).
-                    if (log.getQuantity().equals(foods.get(log.getComponent()).quantity()))
-                        log.setQuantity(row.getQuantity());
-                    log.setItemId(row.getId());
-                    log.setComponent(0);
-                    log.setFood(row.getFood());
-                } else if (log.getComponent() == null) {
-                    // Whole item ticked: one log per food.
-                    for (int foodIndex = 0; foodIndex < rows.size(); foodIndex++) {
-                        DietItemEntity row = rows.get(foodIndex);
-                        insertLog(
-                                log.getLogDate(),
-                                row.getId(),
-                                0,
-                                row.getMeal(),
-                                row.getFood(),
-                                row.getQuantity(),
-                                row.getCalories(),
-                                row.getProtein(),
-                                row.getCarbs(),
-                                row.getFat());
-                    }
-                    logs.delete(log);
-                } else log.setItemId(null);
-            }
-            items.delete(item);
-            changed++;
-        }
-        renamed.forEach((oldMeal, newMeal) -> logs.renameMeal(oldMeal, newMeal));
-        return changed;
     }
 
     @Transactional

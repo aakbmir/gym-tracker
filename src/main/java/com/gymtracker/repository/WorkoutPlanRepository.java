@@ -15,8 +15,6 @@ public interface WorkoutPlanRepository extends JpaRepository<WorkoutPlanEntity, 
 
     Optional<WorkoutPlanEntity> findByPlanDateAndExerciseId(LocalDate planDate, Integer exerciseId);
 
-    boolean existsByPlanDateAndExerciseId(LocalDate planDate, Integer exerciseId);
-
     @Query("select coalesce(max(p.position), 0) from WorkoutPlanEntity p where p.planDate = :date")
     int maxPosition(LocalDate date);
 

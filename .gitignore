@@ -6,5 +6,5 @@ target/
 .DS_Store
 app.log
 
-# Your own settings (database password etc.); see config/application.properties.example
-config/application.properties
+# Local profile settings (database password etc.): never commit
+src/main/resources/application-local.properties

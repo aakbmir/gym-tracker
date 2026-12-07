@@ -1,21 +1,14 @@
 package com.gymtracker.service;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 /**
  * Works out calories and macros from a food name and a free-text quantity, using the foods of the food_master table
- * (values per 100 g, raw/dry unless the food is "cooked"). Until the table is loaded (and in unit tests) it uses
- * {@code nutrition/foods.csv}, the file the table is seeded from.
+ * (values per 100 g, raw/dry unless the food is "cooked"), loaded with {@link #use}.
  * <p>
  * Understands lists like "Chicken breast 170 g (air-fried), basmati rice 100 g, carrot 75 g",
  * counts ("3 eggs", "1 banana"), grams in brackets ("3 eggs (150 g)"), kg / ml / l, and household
@@ -36,16 +29,6 @@ public class NutritionService {
             Map<String, Double> units,
             String cookedKey,
             String category) {
-
-        /** The units as stored: "piece=120|cup=150". */
-        public String unitsText() {
-            StringBuilder out = new StringBuilder();
-            units.forEach((unit, grams) -> {
-                if (!out.isEmpty()) out.append('|');
-                out.append(unit).append('=').append(grams % 1 == 0 ? String.valueOf(grams.longValue()) : grams);
-            });
-            return out.toString();
-        }
 
         /** Grams of one piece/serving, or null. */
         public Double serving() {
@@ -82,9 +65,9 @@ public class NutritionService {
 
     private volatile Index index;
 
-    /** Starts with the foods of {@code nutrition/foods.csv}; {@link #use} swaps in the food_master table. */
+    /** Starts with no foods; {@link #use} loads the rows of the food_master table. */
     public NutritionService() {
-        use(readCsv());
+        use(List.of());
     }
 
     public Collection<Food> foods() {
@@ -417,32 +400,6 @@ public class NutritionService {
 
     private static double round1(double value) {
         return Math.round(value * 10) / 10.0;
-    }
-
-    /** The foods of {@code nutrition/foods.csv}: key;names;kcal;protein;carbs;fat;units;cooked key;category. */
-    public static List<Food> readCsv() {
-        List<Food> foods = new ArrayList<>();
-        try (var reader = new BufferedReader(new InputStreamReader(
-                new ClassPathResource("nutrition/foods.csv").getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.isBlank() || line.startsWith("#")) continue;
-                String[] columns = line.split(";", -1);
-                foods.add(food(
-                        columns[0].trim(),
-                        columns[1],
-                        Double.parseDouble(columns[2]),
-                        Double.parseDouble(columns[3]),
-                        Double.parseDouble(columns[4]),
-                        Double.parseDouble(columns[5]),
-                        columns.length > 6 ? columns[6] : "",
-                        columns.length > 7 ? columns[7] : "",
-                        columns.length > 8 ? columns[8] : ""));
-            }
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-        return foods;
     }
 
     /** A food from its stored form: names "|" separated (display name first), units like "piece=120|cup=150". */

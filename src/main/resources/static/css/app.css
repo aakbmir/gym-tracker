@@ -90,7 +90,6 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 4px; 
 .page-head p { margin: 0; }
 .eyebrow { text-transform: uppercase; font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 .eyebrow a:hover { color: var(--accent); }
-.section-title { margin: 26px 0 12px; }
 .with-badge { display: flex; align-items: center; gap: 10px; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; }
@@ -179,19 +178,16 @@ textarea { resize: vertical; }
 
 /* ---------- grids of cards ---------- */
 .part-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-.part-card, .split-card, .exercise-card {
+.part-card, .exercise-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
   transition: transform .12s, box-shadow .12s, border-color .12s; display: block;
 }
-.part-card:hover, .split-card:hover, .exercise-card:hover {
+.part-card:hover, .exercise-card:hover {
   transform: translateY(-2px); box-shadow: 0 8px 24px rgba(17,24,39,.07); border-color: color-mix(in srgb, var(--c) 45%, white);
 }
 .part-card { border-top: 4px solid var(--c); }
 .part-card h3 { margin-top: 12px; font-size: 17px; }
 .part-card p { margin: 2px 0 0; }
-.split-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-.split-card h3 { margin: 10px 0 4px; font-size: 17px; }
-.split-card p { margin: 0; font-size: 14px; }
 
 .picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .pick {
@@ -312,7 +308,6 @@ a.stat:hover { border-color: var(--accent); }
 .chart-tip span b { color: #fff; }
 .legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .lg { display: inline-flex; align-items: center; gap: 6px; }
-.lg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); opacity: .35; }
 .lg-line { width: 16px; height: 2px; background: var(--accent); border-radius: 2px; position: relative; }
 .lg-line.with-dot::after { content: ""; position: absolute; left: 4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .lg-band { width: 16px; height: 10px; background: rgba(156,163,175,.2); border: 1px dashed rgba(156,163,175,.8); border-radius: 2px; }
@@ -324,7 +319,6 @@ a.stat:hover { border-color: var(--accent); }
 .tab { display: flex; flex-direction: column; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--line); background: #fff; }
 .tab small { color: var(--muted); font-size: 12px; }
 .tab.active { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, white); }
-code.light { background: #f3f4f6; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 980px) {
@@ -457,9 +451,6 @@ code.light { background: #f3f4f6; }
 .chart-wrap .bar { fill: var(--accent); fill-opacity: .85; }
 .chart-wrap .bar.active { fill-opacity: 1; fill: #4338ca; }
 .chart-wrap .plan-line { stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.5; stroke-dasharray: 5 4; }
-.kcal-cell { display: inline-flex; align-items: center; gap: 8px; }
-.mini-bar { display: inline-block; width: 70px; height: 6px; border-radius: 99px; background: #eef0f4; overflow: hidden; }
-.mini-bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
 
 /* Diet History: day-by-day table */
 .table-wrap { overflow-x: auto; }
