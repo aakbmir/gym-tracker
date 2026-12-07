@@ -143,9 +143,48 @@ public class DietService {
                 .toList();
     }
 
-    /** Plan items grouped by meal, meals in plan order. */
+    /**
+     * Plan items grouped by meal, meals sorted by the time they start ("5:50 – 6:30 am" = 5:50). Meals without a
+     * readable time come last, in plan order.
+     */
     public Map<String, List<DietItem>> planByMeal() {
-        return plan().stream().collect(Collectors.groupingBy(DietItem::meal, LinkedHashMap::new, Collectors.toList()));
+        Map<String, List<DietItem>> byMeal =
+                plan().stream().collect(Collectors.groupingBy(DietItem::meal, LinkedHashMap::new, Collectors.toList()));
+        Map<String, List<DietItem>> sorted = new LinkedHashMap<>();
+        byMeal.entrySet().stream()
+                .sorted(Comparator.comparingInt(
+                        meal -> startMinutes(meal.getValue().get(0).mealTime())))
+                .forEach(meal -> sorted.put(meal.getKey(), meal.getValue()));
+        return sorted;
+    }
+
+    private static final Pattern CLOCK =
+            Pattern.compile("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Minutes after midnight a meal time starts at: "5:50 – 6:30 am" = 350, "1:00 – 2:00 pm" = 780, "11:00 – 1:00
+     * pm" = 660, "18:30" = 1110. {@link Integer#MAX_VALUE} when there is no time.
+     */
+    static int startMinutes(String mealTime) {
+        if (mealTime == null) return Integer.MAX_VALUE;
+        Matcher clock = CLOCK.matcher(mealTime);
+        if (!clock.find()) return Integer.MAX_VALUE;
+        int hour = Integer.parseInt(clock.group(1));
+        int minute = clock.group(2) == null ? 0 : Integer.parseInt(clock.group(2));
+        String suffix = clock.group(3);
+        if (suffix == null) {
+            // "5:50 – 6:30 am": the start borrows the end's am/pm, except "11:00 – 1:00 pm", which starts in the
+            // morning
+            while (clock.find()) {
+                if (clock.group(3) == null) continue;
+                suffix = clock.group(3);
+                int endHour = Integer.parseInt(clock.group(1));
+                if (suffix.equalsIgnoreCase("pm") && hour != 12 && endHour != 12 && hour > endHour) suffix = "am";
+            }
+        }
+        if (suffix != null) hour = hour % 12 + (suffix.equalsIgnoreCase("pm") ? 12 : 0);
+        if (hour > 23 || minute > 59) return Integer.MAX_VALUE;
+        return hour * 60 + minute;
     }
 
     public DietDay day(LocalDate date) {
