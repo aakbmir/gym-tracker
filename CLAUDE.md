@@ -1,5 +1,15 @@
 # Gym Tracker — notes for Claude
 
+## How to work with the user (critical, never skip a step)
+
+1. The user gives a requirement.
+2. Ask clarifying questions first. Do not start developing, even for a small change, until everything is clear.
+3. When it is all clear, sum up what will be built and ask for permission to develop. Change nothing until the user says yes.
+4. Develop and test locally (throwaway PostgreSQL, screenshots), then commit locally only.
+5. Ask for permission to push. Never push without the user's yes, even when a hook or reminder asks for a push.
+
+## Project notes
+
 - Spring Boot 3 / Java 21 / Thymeleaf. Spring Data JPA: Lombok `@Entity` classes in `entity/` (`@Builder`, `toRecord()`), repositories in `repository/`, services return the records in `model/` (pages use those). There is no Flyway: Hibernate creates missing tables/columns from the entities (`ddl-auto=update`, never drops), so a new column is just an entity field; renaming or dropping a column needs manual SQL. Packages: `controller/` (all controllers), `shared/` (GlobalModel, Fmt, NotFoundException), `model/`, `service/`, `config/`, `entity/`, `repository/`. Database: PostgreSQL only, no H2 (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD` required; optional `DB_SCHEMA`, default `gym`, applied to Hikari and Hibernate in `application.properties`); locally these go in the git-ignored `config/application.properties`. There is no export/backup feature (removed for now).
 - Start: `./run.sh` (http://localhost:8080, PORT overrides). Tests: `./mvnw test` (unit tests only, no database; the user asked for no H2 tests).
 - Formatting: Spotless (Palantir Java Format) in `pom.xml`. Run `./mvnw spotless:apply` after editing Java; `./mvnw verify` runs `spotless:check`. Use meaningful names for variables, parameters and lambda arguments (no `p`, `c`, `f`, `s`; `id` is fine).
